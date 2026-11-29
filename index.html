@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>GEORECON Piedras Negras - Mi Ruta de Hoy</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  :root { --azul: #004F9F; --azul-osc: #003b78; --verde: #16a34a; --rojo: #dc2626; --gris: #6b7280; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+  #pantalla-busqueda { position: absolute; inset: 0; background: #fff; z-index: 500; display: flex; flex-direction: column; }
+  #pantalla-mapa { position: absolute; inset: 0; display: none; flex-direction: column; }
+  header { background: var(--azul); color: #fff; padding: 14px 16px; }
+  header h1 { margin: 0; font-size: 17px; }
+  header p { margin: 4px 0 0; font-size: 12px; opacity: .9; }
+  .caja-busqueda { padding: 12px; border-bottom: 1px solid #e5e7eb; }
+  #buscador { width: 100%; padding: 12px 14px; font-size: 16px; border: 2px solid var(--azul); border-radius: 10px; }
+  #btn-hoy { margin-top: 8px; width: 100%; padding: 10px; font-size: 14px; border: none; border-radius: 10px;
+             background: #eef3fb; color: var(--azul); font-weight: 600; }
+  #lista-resultados { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .fila-resultado { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between;
+                     align-items: center; cursor: pointer; }
+  .fila-resultado:active { background: #f3f6fb; }
+  .fila-resultado .nombre { font-weight: 700; font-size: 15px; color: #111; }
+  .fila-resultado .detalle { font-size: 12.5px; color: var(--gris); margin-top: 2px; }
+  .fila-resultado .chev { color: var(--azul); font-size: 20px; }
+  #vacio { padding: 24px; text-align: center; color: var(--gris); font-size: 14px; }
+
+  #barra-mapa { background: var(--azul); color: #fff; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+  #btn-volver { background: rgba(255,255,255,.15); border: none; color: #fff; padding: 8px 12px; border-radius: 8px; font-size: 14px; }
+  #titulo-ruta { flex: 1; font-size: 14px; font-weight: 700; }
+  #mapa { flex: 1; min-height: 0; }
+  #panel-info { max-height: 42vh; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #fff;
+                border-top: 2px solid #e5e7eb; padding: 12px 14px 20px; }
+  #caja-acceso { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 10px; padding: 10px 12px; font-size: 13.5px;
+                 margin-bottom: 10px; color: #7c2d12; }
+  #caja-acceso.caminable { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+  #caja-acceso.cobertura { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+  #stats-ruta { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--gris); margin-bottom: 10px; }
+  #stats-ruta b { color: #111; }
+  #btn-ubicacion { width: 100%; padding: 11px; font-size: 14px; font-weight: 700; border: none; border-radius: 10px;
+                   background: var(--verde); color: #fff; margin-bottom: 10px; }
+  #btn-ubicacion.activo { background: var(--gris); }
+  #lista-pasos { margin: 0; padding-left: 20px; font-size: 13.5px; line-height: 1.6; color: #333; }
+  .aviso-vigencia { font-size: 11px; color: #92400e; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<div id="pantalla-busqueda">
+  <header>
+    <h1>&#128665; GEORECON Piedras Negras</h1>
+    <p>Busca tu colonia o ruta para ver el mapa de hoy</p>
+  </header>
+  <div class="caja-busqueda">
+    <input id="buscador" type="text" placeholder="Ej. Zaragoza, Buena Vista, R3..." autocomplete="off" />
+    <button id="btn-hoy">&#128197; Ver solo rutas de HOY</button>
+  </div>
+  <div id="lista-resultados"></div>
+</div>
+
+<div id="pantalla-mapa">
+  <div id="barra-mapa">
+    <button id="btn-volver">&#8592; Buscar otra</button>
+    <div id="titulo-ruta">...</div>
+  </div>
+  <div id="mapa"></div>
+  <div id="panel-info">
+    <div id="caja-acceso"></div>
+    <div id="stats-ruta"></div>
+    <button id="btn-ubicacion">&#128205; Activar mi ubicacion en vivo</button>
+    <div id="texto-pasos"></div>
+    <div class="aviso-vigencia">&#9888; Rutas de camion de referencia 2020, validar en campo. El trazado de calles es de apoyo, no sustituye el criterio en campo.</div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
