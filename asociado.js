@@ -1,0 +1,195 @@
+// GEORECON 2.0 - Vista del asociado: "Mi Ruta de Hoy"
+// El asociado solo puede VER lo que el administrador ya le asigno -- no puede
+// elegir ni modificar su ruta libremente (regla del proyecto).
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const $ = (sel) => document.querySelector(sel);
+
+const pantallaNumero = $("#pantalla-numero");
+const pantallaLista = $("#pantalla-lista");
+const pantallaVacio = $("#pantalla-vacio");
+const pantallaMapa = $("#pantalla-mapa");
+
+let mapa = null;
+
+function ocultarTodasLasPantallas() {
+  pantallaNumero.style.display = "none";
+  pantallaLista.style.display = "none";
+  pantallaVacio.style.display = "none";
+  pantallaMapa.style.display = "none";
+}
+
+function fechaHoyISO() {
+  const hoy = new Date();
+  const mm = String(hoy.getMonth() + 1).padStart(2, "0");
+  const dd = String(hoy.getDate()).padStart(2, "0");
+  return `${hoy.getFullYear()}-${mm}-${dd}`;
+}
+
+function volverABuscarNumero() {
+  ocultarTodasLasPantallas();
+  pantallaNumero.style.display = "flex";
+  $("#numero-empleado").value = "";
+  $("#numero-error").textContent = "";
+}
+
+// ---------------------------------------------------------------------
+// Paso 1: buscar asignaciones del dia para el numero de empleado tecleado
+// ---------------------------------------------------------------------
+$("#btn-buscar").addEventListener("click", buscarMisRutas);
+$("#numero-empleado").addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter") buscarMisRutas();
+});
+
+async function buscarMisRutas() {
+  const numero = $("#numero-empleado").value.trim();
+  const errorBox = $("#numero-error");
+  errorBox.textContent = "";
+
+  if (!numero) {
+    errorBox.textContent = "Escribe tu numero de empleado.";
+    return;
+  }
+
+  const { data, error } = await sb
+    .from("asignaciones_diarias")
+    .select("id, ruta_id, rutas_catalogo(colonia, turno, archivo_json)")
+    .eq("numero_empleado", numero)
+    .eq("fecha", fechaHoyISO())
+    .eq("eliminada", false);
+
+  if (error) {
+    errorBox.textContent = "No se pudo consultar tu ruta. Revisa tu conexion e intenta de nuevo.";
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    ocultarTodasLasPantallas();
+    pantallaVacio.style.display = "flex";
+    return;
+  }
+
+  if (data.length === 1) {
+    abrirRuta(data[0]);
+    return;
+  }
+
+  mostrarListaDeRutas(data);
+}
+
+function mostrarListaDeRutas(asignaciones) {
+  ocultarTodasLasPantallas();
+  pantallaLista.style.display = "flex";
+
+  const contenedor = $("#lista-rutas-dia");
+  contenedor.innerHTML = "";
+
+  asignaciones.forEach((asignacion) => {
+    const info = asignacion.rutas_catalogo;
+    const fila = document.createElement("div");
+    fila.className = "fila-ruta";
+    fila.innerHTML = `
+      <div>
+        <div class="nombre">${info ? info.colonia : asignacion.ruta_id} -- Ruta ${info ? info.turno : ""}</div>
+        <div class="detalle">${asignacion.ruta_id}</div>
+      </div>
+      <div style="color:var(--azul); font-size:20px;">&#8250;</div>
+    `;
+    fila.addEventListener("click", () => abrirRuta(asignacion));
+    contenedor.appendChild(fila);
+  });
+}
+
+$("#btn-otro-numero").addEventListener("click", volverABuscarNumero);
+$("#btn-otro-numero-2").addEventListener("click", volverABuscarNumero);
+$("#btn-volver").addEventListener("click", volverABuscarNumero);
+
+// ---------------------------------------------------------------------
+// Paso 2: abrir el detalle de la ruta elegida (mismo JSON publico que ya
+// usa el buscador original en rutas/<archivo>.json)
+// ---------------------------------------------------------------------
+async function abrirRuta(asignacion) {
+  const info = asignacion.rutas_catalogo;
+  if (!info || !info.archivo_json) {
+    alert("No se encontro el detalle de esta ruta. Avisa al administrador.");
+    return;
+  }
+
+  try {
+    const resp = await fetch(`rutas/${info.archivo_json}`);
+    const detalle = await resp.json();
+    ocultarTodasLasPantallas();
+    pantallaMapa.style.display = "flex";
+    dibujarRuta(detalle);
+  } catch (e) {
+    alert("No se pudo cargar el mapa de tu ruta. Revisa tu conexion e intenta de nuevo.");
+  }
+}
+
+function dibujarRuta(d) {
+  $("#titulo-ruta").textContent = `${d.colonia} -- Ruta ${d.turno}`;
+
+  const cajaAcceso = $("#caja-acceso");
+  cajaAcceso.className = "";
+  if (!d.acceso.needs_transit) {
+    cajaAcceso.classList.add("caminable");
+  } else if (d.acceso.fuera_de_cobertura) {
+    cajaAcceso.classList.add("cobertura");
+  }
+  cajaAcceso.textContent = d.instruccion_acceso_texto;
+
+  $("#stats-ruta").innerHTML = `
+    <span>Calles: <b>${d.calle_inicio}</b> a <b>${d.calle_fin}</b></span>
+    <span>Distancia: <b>${d.km_total} km</b></span>
+    <span>Puertas: <b>${d.puertas_estimadas}</b></span>`;
+
+  $("#texto-pasos").innerHTML = `<ol id="lista-pasos">${d.instrucciones
+    .map((p) => `<li>${p.replace(/^\d+\.\s*/, "")}</li>`)
+    .join("")}</ol>`;
+
+  if (mapa) { mapa.remove(); mapa = null; }
+  mapa = L.map("mapa", { zoomControl: true });
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: "&copy; OpenStreetMap",
+  }).addTo(mapa);
+
+  const capas = [];
+
+  if (d.colonia_poligono) {
+    capas.push(L.polygon(d.colonia_poligono, { color: "#D6AE39", weight: 1.5, fillOpacity: 0.12 }).addTo(mapa));
+  }
+
+  capas.push(L.polyline(d.coords, { color: "#dc2626", weight: 4 }).addTo(mapa));
+  L.circleMarker(d.coords[0], { radius: 7, color: "#16a34a", fillColor: "#16a34a", fillOpacity: 1 })
+    .addTo(mapa).bindPopup("Inicio de tu ruta");
+  L.circleMarker(d.coords[d.coords.length - 1], { radius: 7, color: "#111827", fillColor: "#111827", fillOpacity: 1 })
+    .addTo(mapa).bindPopup("Fin de tu ruta");
+
+  if (d.ruta_camion) {
+    capas.push(
+      L.polyline(d.ruta_camion.coords, { color: d.ruta_camion.color, weight: 3, dashArray: "6 8", opacity: 0.85 }).addTo(mapa)
+    );
+    const iconoBus = (colorFondo) =>
+      L.divIcon({
+        html: `<div style="font-size:15px;background:${colorFondo};border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.4);">&#128652;</div>`,
+        className: "",
+        iconSize: [26, 26],
+      });
+    if (d.acceso.punto_abordaje) {
+      L.marker(d.acceso.punto_abordaje, { icon: iconoBus("#22c55e") })
+        .addTo(mapa).bindPopup(`Abordar aqui: ${d.acceso.calle_abordaje_oficinas || ""}`);
+    }
+    if (d.acceso.punto_bajada) {
+      L.marker(d.acceso.punto_bajada, { icon: iconoBus("#2563eb") })
+        .addTo(mapa).bindPopup(`Bajar aqui: ${d.acceso.calle_bajada || ""}`);
+    }
+  }
+
+  L.marker(d.oficinas, { icon: L.divIcon({ html: "\uD83C\uDFE2", className: "", iconSize: [24, 24] }) })
+    .addTo(mapa).bindPopup("Oficinas Temporales");
+
+  const grupo = L.featureGroup(capas);
+  mapa.fitBounds(grupo.getBounds(), { padding: [24, 24] });
+}
