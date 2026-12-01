@@ -43,7 +43,12 @@
   #caja-acceso.cobertura { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
   #stats-ruta { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--gris); margin-bottom: 10px; }
   #stats-ruta b { color: #111; }
-  #btn-reportar { width: 100%; padding: 11px; font-size: 14px; font-weight: 700; border: none; border-radius: 10px; background: #d1d5db; color: #6b7280; margin-bottom: 10px; cursor: not-allowed; }
+  #btn-reportar { width: 100%; padding: 11px; font-size: 14px; font-weight: 700; border: none; border-radius: 10px; background: var(--verde); color: #fff; margin-bottom: 6px; cursor: pointer; }
+  #btn-reportar:disabled { background: #d1d5db; color: #6b7280; cursor: not-allowed; }
+  #msg-reporte { font-size: 13px; margin-bottom: 10px; min-height: 16px; }
+  #msg-reporte.ok { color: var(--verde); }
+  #msg-reporte.aviso { color: #b45309; }
+  #msg-reporte.error { color: var(--rojo); }
   #lista-pasos { margin: 0; padding-left: 20px; font-size: 13.5px; line-height: 1.6; color: #333; }
 </style>
 </head>
@@ -90,7 +95,8 @@
   <div id="panel-info">
     <div id="caja-acceso"></div>
     <div id="stats-ruta"></div>
-    <button id="btn-reportar" disabled>Reportar mi ubicacion (disponible pronto)</button>
+    <button id="btn-reportar">Reportar mi ubicacion</button>
+    <div id="msg-reporte"></div>
     <div id="texto-pasos"></div>
   </div>
 </div>

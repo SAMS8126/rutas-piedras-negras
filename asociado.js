@@ -12,6 +12,7 @@ const pantallaVacio = $("#pantalla-vacio");
 const pantallaMapa = $("#pantalla-mapa");
 
 let mapa = null;
+let asignacionActualId = null;
 
 function ocultarTodasLasPantallas() {
   pantallaNumero.style.display = "none";
@@ -121,9 +122,90 @@ async function abrirRuta(asignacion) {
     const detalle = await resp.json();
     ocultarTodasLasPantallas();
     pantallaMapa.style.display = "flex";
+    asignacionActualId = asignacion.id;
+    $("#msg-reporte").textContent = "";
+    $("#msg-reporte").className = "";
     dibujarRuta(detalle);
   } catch (e) {
     alert("No se pudo cargar el mapa de tu ruta. Revisa tu conexion e intenta de nuevo.");
+  }
+}
+
+// ---------------------------------------------------------------------
+// Paso 3: reportar ubicacion GPS, UNA sola vez, solo cuando el asociado
+// presiona el boton (nunca automatico, nunca en segundo plano).
+// ---------------------------------------------------------------------
+$("#btn-reportar").addEventListener("click", reportarUbicacion);
+
+function reportarUbicacion() {
+  const btn = $("#btn-reportar");
+  const msg = $("#msg-reporte");
+
+  if (!navigator.geolocation) {
+    msg.className = "error";
+    msg.textContent = "Tu navegador no soporta ubicacion GPS.";
+    return;
+  }
+  if (!asignacionActualId) {
+    msg.className = "error";
+    msg.textContent = "No se reconoce tu ruta actual, vuelve a buscarla.";
+    return;
+  }
+
+  btn.disabled = true;
+  msg.className = "";
+  msg.textContent = "Obteniendo tu ubicacion...";
+
+  navigator.geolocation.getCurrentPosition(
+    async (pos) => {
+      const { latitude, longitude, accuracy } = pos.coords;
+      try {
+        const { data, error } = await sb.rpc("reportar_ubicacion", {
+          p_asignacion_id: asignacionActualId,
+          p_lat: latitude,
+          p_lon: longitude,
+          p_precision: accuracy,
+        });
+
+        if (error) {
+          msg.className = "error";
+          msg.textContent = "No se pudo registrar tu reporte: " + error.message;
+          btn.disabled = false;
+          return;
+        }
+
+        const resultado = data && data[0] ? data[0].estado : null;
+        mostrarResultadoReporte(resultado);
+      } catch (e) {
+        msg.className = "error";
+        msg.textContent = "No se pudo registrar tu reporte. Revisa tu conexion e intenta de nuevo.";
+      } finally {
+        btn.disabled = false;
+      }
+    },
+    (err) => {
+      msg.className = "error";
+      msg.textContent = "No se pudo obtener tu ubicacion: " + err.message + ". Revisa el permiso de ubicacion del navegador.";
+      btn.disabled = false;
+    },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+  );
+}
+
+function mostrarResultadoReporte(estado) {
+  const msg = $("#msg-reporte");
+  if (estado === "EN_RUTA") {
+    msg.className = "ok";
+    msg.textContent = "Ubicacion registrada. Estas dentro de tu ruta.";
+  } else if (estado === "FUERA_DE_RUTA") {
+    msg.className = "aviso";
+    msg.textContent = "Ubicacion registrada. Pareces estar fuera de tu ruta asignada.";
+  } else if (estado === "PRECISION_INSUFICIENTE") {
+    msg.className = "aviso";
+    msg.textContent = "Ubicacion registrada, pero la precision del GPS fue baja -- intenta en un lugar mas abierto si puedes.";
+  } else {
+    msg.className = "ok";
+    msg.textContent = "Ubicacion registrada.";
   }
 }
 
