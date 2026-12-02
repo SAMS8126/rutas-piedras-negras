@@ -296,7 +296,13 @@ $("#btn-ubicacion").addEventListener("click", () => {
 });
 
 function iniciarUbicacion() {
-  if (!navigator.geolocation) return;
+  const msgUbicacion = $("#msg-ubicacion");
+  if (msgUbicacion) msgUbicacion.textContent = "";
+
+  if (!navigator.geolocation) {
+    if (msgUbicacion) msgUbicacion.textContent = "Tu navegador no soporta ubicacion GPS.";
+    return;
+  }
 
   let primeraVez = true;
   watchId = navigator.geolocation.watchPosition(
@@ -318,10 +324,13 @@ function iniciarUbicacion() {
       btn.textContent = "Ubicacion activa (toca para apagar)";
       btn.classList.add("activo");
     },
-    () => {
+    (err) => {
+      if (msgUbicacion) {
+        msgUbicacion.textContent = "No se pudo activar: " + err.message + " (codigo " + err.code + ")";
+      }
       detenerUbicacion();
     },
-    { enableHighAccuracy: true, maximumAge: 5000 }
+    { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
   );
 }
 
