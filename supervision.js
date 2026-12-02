@@ -11,6 +11,8 @@ const loginError = $("#login-error");
 
 let mapaSup = null;
 let capasMapa = [];
+let capaRutaResaltada = null;
+let cacheDetallesRutas = {};
 let etiquetaARutaIdSup = {};
 
 // ---------------------------------------------------------------------
@@ -242,6 +244,7 @@ async function pintarMapa(filas) {
 
   capasMapa.forEach((capa) => capa.remove());
   capasMapa = [];
+  if (capaRutaResaltada) { capaRutaResaltada.remove(); capaRutaResaltada = null; }
 
   const colorPorEstado = {
     EN_RUTA: "#16a34a",
@@ -250,26 +253,29 @@ async function pintarMapa(filas) {
   };
 
   const archivosUnicos = [...new Set(filas.filter((f) => f.archivo_json).map((f) => f.archivo_json))];
-  const detallesPorArchivo = {};
   await Promise.all(
     archivosUnicos.map(async (archivo) => {
+      if (cacheDetallesRutas[archivo]) return;
       try {
         const resp = await fetch(`rutas/${archivo}`);
-        detallesPorArchivo[archivo] = await resp.json();
+        cacheDetallesRutas[archivo] = await resp.json();
       } catch (e) {
         // Si una ruta no carga, simplemente se omite su trazado del mapa.
       }
     })
   );
 
-  Object.values(detallesPorArchivo).forEach((detalle) => {
-    const linea = L.polyline(detalle.coords, { color: "#9ca3af", weight: 3, opacity: 0.7 }).addTo(mapaSup);
+  archivosUnicos.forEach((archivo) => {
+    const detalle = cacheDetallesRutas[archivo];
+    if (!detalle) return;
+    const linea = L.polyline(detalle.coords, { color: "#9ca3af", weight: 3, opacity: 0.6 }).addTo(mapaSup);
     capasMapa.push(linea);
   });
 
   filas.forEach((f) => {
     if (!f.reporte) return;
     const color = colorPorEstado[f.estado] || "#6b7280";
+    const idBoton = `ver-ruta-${f.id}`;
     const marcador = L.circleMarker([f.reporte.latitud, f.reporte.longitud], {
       radius: 8,
       color,
@@ -281,8 +287,16 @@ async function pintarMapa(filas) {
       .bindPopup(
         `<b>${f.numero_empleado} - ${f.nombre}</b><br>Ruta: ${f.ruta_id}<br>Estado: ${textoEstado(f.estado)}<br>Distancia: ${
           f.reporte.distancia_a_ruta_m != null ? Number(f.reporte.distancia_a_ruta_m).toFixed(0) + " m" : "-"
-        }`
+        }${f.archivo_json ? `<br><button id="${idBoton}" style="margin-top:6px; padding:5px 9px; border:none; border-radius:6px; background:#2563eb; color:#fff; cursor:pointer;">Ver ruta asignada</button>` : ""}`
       );
+
+    if (f.archivo_json) {
+      marcador.on("popupopen", () => {
+        const btn = document.getElementById(idBoton);
+        if (btn) btn.addEventListener("click", () => resaltarRuta(f.archivo_json, [f.reporte.latitud, f.reporte.longitud]));
+      });
+    }
+
     capasMapa.push(marcador);
   });
 
@@ -292,6 +306,31 @@ async function pintarMapa(filas) {
   } else {
     mapaSup.setView([28.698, -100.524], 12); // vista general de Piedras Negras por default
   }
+}
+
+// ---------------------------------------------------------------------
+// Resaltar UNA ruta especifica (al darle click a "Ver ruta asignada" en
+// el popup de un punto) para comparar visualmente que tan desviado esta.
+// ---------------------------------------------------------------------
+async function resaltarRuta(archivo, puntoReporte) {
+  if (capaRutaResaltada) { capaRutaResaltada.remove(); capaRutaResaltada = null; }
+
+  let detalle = cacheDetallesRutas[archivo];
+  if (!detalle) {
+    try {
+      const resp = await fetch(`rutas/${archivo}`);
+      detalle = await resp.json();
+      cacheDetallesRutas[archivo] = detalle;
+    } catch (e) {
+      return;
+    }
+  }
+
+  capaRutaResaltada = L.polyline(detalle.coords, { color: "#2563eb", weight: 5, opacity: 0.95 }).addTo(mapaSup);
+
+  const puntos = [...detalle.coords];
+  if (puntoReporte) puntos.push(puntoReporte);
+  mapaSup.fitBounds(L.latLngBounds(puntos), { padding: [40, 40] });
 }
 
 verificarSesion();
