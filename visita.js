@@ -196,15 +196,15 @@ $("#visita-foto-membresia").addEventListener("change", async (ev) => {
 });
 
 function extraerNumeroMembresia(texto) {
-  // El numero de membresia es de 12 digitos. El OCR a veces lo detecta con
-  // espacios/guiones de separacion (ej. "1234 5678 9012"), asi que primero
-  // buscamos esos grupos y, si no hay, una racha de 12 digitos pegados.
-  const candidatos = texto.match(/\d[\d\s-]{8,20}\d/g) || [];
+  // El numero de membresia es de 17 digitos. El OCR a veces lo detecta con
+  // espacios/guiones de separacion, asi que primero buscamos esos grupos y,
+  // si no hay, una racha de 17 digitos pegados.
+  const candidatos = texto.match(/\d[\d\s-]{13,30}\d/g) || [];
   for (const candidato of candidatos) {
     const limpio = candidato.replace(/[\s-]/g, "");
-    if (limpio.length === 12) return limpio;
+    if (limpio.length === 17) return limpio;
   }
-  const directo = texto.match(/\d{12}/);
+  const directo = texto.match(/\d{17}/);
   return directo ? directo[0] : null;
 }
 
