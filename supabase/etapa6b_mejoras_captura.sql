@@ -39,7 +39,17 @@ create policy "fotos_membresia_select_admin" on storage.objects
   for select to authenticated
   using (bucket_id = 'fotos-membresia' and public.is_admin());
 
--- 3) registrar_visita_campo actualizada para recibir la foto de membresia
+-- 3) registrar_visita_campo actualizada para recibir la foto de membresia.
+--    Primero borramos la version vieja (28 parametros) para que Postgres no
+--    la confunda con la nueva (29 parametros, una mas para la foto).
+drop function if exists public.registrar_visita_campo(
+  uuid, text, text, text, text, text, text, text, text, text, text, text, text, text, text, text,
+  date,
+  text, text, text, text, text, text, text,
+  boolean,
+  double precision, double precision, double precision
+);
+
 create or replace function public.registrar_visita_campo(
   p_asignacion_id uuid,
   p_numero_empleado text,
