@@ -98,6 +98,7 @@ function resetearFormularioVisita() {
   $("#bloque-razon").style.display = "none";
   $("#bloque-probabilidad").style.display = "none";
   $("#bloque-extraordinaria").style.display = "none";
+  $("#aviso-ocr-membresia").textContent = "";
   $("#msg-visita").textContent = "";
   $("#msg-visita").className = "";
 }
@@ -156,6 +157,55 @@ async function subirFotoMembresia() {
     return null;
   }
   return data.path;
+}
+
+// ---------------------------------------------------------------------
+// Lectura automatica (OCR) del numero de membresia en la foto. Es solo una
+// sugerencia -- el asociado siempre puede revisar/corregir el campo a mano.
+// ---------------------------------------------------------------------
+$("#visita-foto-membresia").addEventListener("change", async (ev) => {
+  const archivo = ev.target.files[0];
+  const aviso = $("#aviso-ocr-membresia");
+  if (!archivo) {
+    aviso.textContent = "";
+    return;
+  }
+
+  if (typeof Tesseract === "undefined") {
+    aviso.textContent = "";
+    return;
+  }
+
+  aviso.textContent = "Leyendo el numero de membresia de la foto...";
+
+  try {
+    const resultado = await Tesseract.recognize(archivo, "eng");
+    const numeroDetectado = extraerNumeroMembresia(resultado.data.text);
+
+    if (numeroDetectado) {
+      if (!$("#visita-membresia").value) {
+        $("#visita-membresia").value = numeroDetectado;
+      }
+      aviso.textContent = `Numero detectado: ${numeroDetectado} (revisa que sea correcto).`;
+    } else {
+      aviso.textContent = "No se pudo leer el numero automaticamente, escribelo a mano.";
+    }
+  } catch (e) {
+    aviso.textContent = "No se pudo leer el numero automaticamente, escribelo a mano.";
+  }
+});
+
+function extraerNumeroMembresia(texto) {
+  // El numero de membresia es de 12 digitos. El OCR a veces lo detecta con
+  // espacios/guiones de separacion (ej. "1234 5678 9012"), asi que primero
+  // buscamos esos grupos y, si no hay, una racha de 12 digitos pegados.
+  const candidatos = texto.match(/\d[\d\s-]{8,20}\d/g) || [];
+  for (const candidato of candidatos) {
+    const limpio = candidato.replace(/[\s-]/g, "");
+    if (limpio.length === 12) return limpio;
+  }
+  const directo = texto.match(/\d{12}/);
+  return directo ? directo[0] : null;
 }
 
 async function guardarVisita(lat, lon, precision) {
