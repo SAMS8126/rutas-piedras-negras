@@ -4,7 +4,14 @@
 
 const pantallaVisita = $("#pantalla-visita");
 
-$("#btn-registrar-visita").addEventListener("click", () => {
+// Meta diaria de visitas -- si algun dia cambia, solo hay que tocar este numero.
+const META_VISITAS_DIARIAS = 50;
+
+// Numero de visita que se esta capturando ahora mismo (se calcula al abrir
+// el formulario y se vuelve a calcular despues de cada guardado exitoso).
+let numeroVisitaActual = null;
+
+$("#btn-registrar-visita").addEventListener("click", async () => {
   if (!asignacionActualId) {
     alert("No se reconoce tu ruta actual, vuelve a buscarla.");
     return;
@@ -13,12 +20,38 @@ $("#btn-registrar-visita").addEventListener("click", () => {
   $("#visita-colonia").value = coloniaActual || "";
   pantallaMapa.style.display = "none";
   pantallaVisita.style.display = "flex";
+  await actualizarContadorVisitas();
 });
 
 $("#btn-cerrar-visita").addEventListener("click", () => {
   pantallaVisita.style.display = "none";
   pantallaMapa.style.display = "flex";
 });
+
+// ---------------------------------------------------------------------
+// Contador de visitas del dia / avance hacia la meta
+// ---------------------------------------------------------------------
+async function actualizarContadorVisitas() {
+  const caja = $("#contador-visitas");
+  caja.textContent = "Calculando tu numero de visita...";
+
+  const { data, error } = await sb.rpc("contar_visitas_hoy", { p_numero_empleado: numeroEmpleadoActual });
+
+  if (error) {
+    caja.textContent = "";
+    numeroVisitaActual = null;
+    return;
+  }
+
+  const yaRegistradas = data || 0;
+  numeroVisitaActual = yaRegistradas + 1;
+  const faltan = Math.max(0, META_VISITAS_DIARIAS - numeroVisitaActual);
+
+  caja.textContent =
+    faltan > 0
+      ? `Esta sera tu visita numero ${numeroVisitaActual} de hoy. Te faltan ${faltan} para tu meta de ${META_VISITAS_DIARIAS}.`
+      : `Esta sera tu visita numero ${numeroVisitaActual} de hoy. ¡Ya cumpliste tu meta de ${META_VISITAS_DIARIAS}! `;
+}
 
 // ---------------------------------------------------------------------
 // Mostrar/ocultar bloques segun el tipo de lugar
@@ -35,13 +68,19 @@ document.querySelectorAll('input[name="tipo_lugar"]').forEach((radio) => {
 
 // ---------------------------------------------------------------------
 // Mostrar/ocultar bloques segun el estatus de la visita
+//   V, SS       -> numero de membresia (y foto, solo si V)
+//   CP          -> fecha de cita programada
+//   RC, CP, NI  -> datos del prospecto + probabilidad de afiliacion
+//   NI          -> razones por las que no se afilio
 // ---------------------------------------------------------------------
 $("#visita-estatus").addEventListener("change", () => {
   const estatus = $("#visita-estatus").value;
   $("#bloque-membresia").style.display = estatus === "V" || estatus === "SS" ? "block" : "none";
+  $("#bloque-foto-membresia").style.display = estatus === "V" ? "block" : "none";
   $("#bloque-cita").style.display = estatus === "CP" ? "block" : "none";
-  $("#bloque-prospecto").style.display = estatus === "CP" || estatus === "NI" ? "block" : "none";
-  $("#bloque-no-afiliacion").style.display = estatus === "NI" ? "block" : "none";
+  $("#bloque-prospecto").style.display = ["RC", "CP", "NI"].includes(estatus) ? "block" : "none";
+  $("#bloque-probabilidad").style.display = ["RC", "CP", "NI"].includes(estatus) ? "block" : "none";
+  $("#bloque-razon").style.display = estatus === "NI" ? "block" : "none";
 });
 
 function valorRadio(nombre) {
@@ -53,9 +92,11 @@ function resetearFormularioVisita() {
   $("#form-visita").reset();
   actualizarBloquesTipoLugar();
   $("#bloque-membresia").style.display = "none";
+  $("#bloque-foto-membresia").style.display = "none";
   $("#bloque-cita").style.display = "none";
   $("#bloque-prospecto").style.display = "none";
-  $("#bloque-no-afiliacion").style.display = "none";
+  $("#bloque-razon").style.display = "none";
+  $("#bloque-probabilidad").style.display = "none";
   $("#bloque-extraordinaria").style.display = "none";
   $("#msg-visita").textContent = "";
   $("#msg-visita").className = "";
@@ -103,15 +144,33 @@ $("#btn-guardar-visita").addEventListener("click", () => {
   );
 });
 
+async function subirFotoMembresia() {
+  const archivo = $("#visita-foto-membresia").files[0];
+  if (!archivo) return null;
+
+  const nombreArchivo = `${numeroEmpleadoActual}_${Date.now()}_${archivo.name}`;
+  const { data, error } = await sb.storage.from("fotos-membresia").upload(nombreArchivo, archivo);
+
+  if (error) {
+    // No bloqueamos el guardado de la visita solo porque la foto fallo.
+    return null;
+  }
+  return data.path;
+}
+
 async function guardarVisita(lat, lon, precision) {
   const msg = $("#msg-visita");
   const esExtraordinaria = $("#visita-extraordinaria").checked;
+
+  msg.textContent = "Guardando visita...";
+
+  const fotoMembresiaUrl = await subirFotoMembresia();
 
   const payload = {
     p_asignacion_id: asignacionActualId,
     p_numero_empleado: numeroEmpleadoActual,
     p_colonia: $("#visita-colonia").value || null,
-    p_folio: $("#visita-folio").value || null,
+    p_folio: numeroVisitaActual != null ? String(numeroVisitaActual) : null,
     p_tipo_lugar: valorRadio("tipo_lugar"),
     p_negocio_nombre: $("#negocio-nombre").value || null,
     p_negocio_telefono: $("#negocio-telefono").value || null,
@@ -136,6 +195,7 @@ async function guardarVisita(lat, lon, precision) {
     p_lat: lat,
     p_lon: lon,
     p_precision: precision,
+    p_foto_membresia_url: fotoMembresiaUrl,
   };
 
   const { error } = await sb.rpc("registrar_visita_campo", payload);
@@ -156,8 +216,9 @@ async function guardarVisita(lat, lon, precision) {
 
   msg.className = "ok";
   msg.textContent = "Visita guardada correctamente.";
-  setTimeout(() => {
+  setTimeout(async () => {
     resetearFormularioVisita();
     $("#visita-colonia").value = coloniaActual || "";
+    await actualizarContadorVisitas();
   }, 1200);
 }

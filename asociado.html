@@ -139,10 +139,7 @@
       <input type="text" id="visita-colonia" disabled />
     </div>
 
-    <div class="campo-visita">
-      <label>Folio</label>
-      <input type="text" id="visita-folio" />
-    </div>
+    <div id="contador-visitas" style="background:#eff6ff; border-radius:10px; padding:10px 12px; font-size:13px; color:var(--azul-osc); margin-bottom:12px; font-weight:600;"></div>
 
     <div class="campo-visita">
       <label>Tipo de lugar visitado</label>
@@ -195,6 +192,11 @@
       <input type="text" id="visita-membresia" />
     </div>
 
+    <div id="bloque-foto-membresia" class="campo-visita" style="display:none;">
+      <label>Foto de la membresia (opcional)</label>
+      <input type="file" id="visita-foto-membresia" accept="image/*" capture="environment" />
+    </div>
+
     <div id="bloque-cita" class="campo-visita" style="display:none;">
       <label>Fecha de la cita programada</label>
       <input type="date" id="visita-fecha-cita" />
@@ -208,7 +210,7 @@
       <div class="campo-visita"><label>Correo electronico</label><input type="email" id="prospecto-correo" /></div>
     </div>
 
-    <div id="bloque-no-afiliacion" class="seccion-visita" style="display:none;">
+    <div id="bloque-razon" class="seccion-visita" style="display:none;">
       <h3>Razones por las que no se afilio</h3>
       <div class="opciones-radio">
         <label><input type="radio" name="razon" value="UBICACION_CLUB" /> Ubicacion del club</label>
@@ -220,8 +222,10 @@
         <label><input type="radio" name="razon" value="YA_SOCIO_COMPETENCIA" /> Ya es socio de la competencia</label>
         <label><input type="radio" name="razon" value="ANTES_ERA_SOCIO" /> Antes era socio</label>
       </div>
+    </div>
 
-      <h3 style="margin-top:14px;">Probabilidad de afiliacion</h3>
+    <div id="bloque-probabilidad" class="seccion-visita" style="display:none;">
+      <h3>Probabilidad de afiliacion</h3>
       <div class="opciones-radio">
         <label><input type="radio" name="probabilidad" value="ALTA" /> Alta</label>
         <label><input type="radio" name="probabilidad" value="MEDIA" /> Media</label>
@@ -250,6 +254,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-config.js"></script>
 <script src="asociado.js?v=3"></script>
-<script src="visita.js?v=1"></script>
+<script src="visita.js?v=2"></script>
 </body>
 </html>
