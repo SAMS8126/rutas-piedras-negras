@@ -1,0 +1,248 @@
+// GEORECON 2.0 - Panel de productividad en campo (solo administrador)
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const $ = (sel) => document.querySelector(sel);
+
+const pantallaLogin = $("#pantalla-login");
+const panel = $("#panel");
+const btnLogout = $("#btn-logout");
+const loginError = $("#login-error");
+
+const ETIQUETAS_ESTATUS = {
+  V: "Vendida", RC: "Reconcertar cita", CP: "Cita programada",
+  SS: "Ya es socio", ND: "No estaba el dueno", NI: "No interesado",
+};
+
+const ETIQUETAS_RAZON = {
+  UBICACION_CLUB: "Ubicacion del club", PRECIOS: "Precios",
+  PRESENTACION_PRODUCTOS: "Presentacion de productos", CALIDAD_PRODUCTOS: "Calidad de los productos",
+  PROMOCIONES: "Promociones", SERVICIO_CLIENTE: "Servicio al cliente",
+  YA_SOCIO_COMPETENCIA: "Ya es socio de la competencia", ANTES_ERA_SOCIO: "Antes era socio",
+};
+
+// ---------------------------------------------------------------------
+// Sesion / login (mismo patron que admin.js y supervision.js)
+// ---------------------------------------------------------------------
+async function verificarSesion() {
+  const { data } = await sb.auth.getSession();
+  if (data.session) {
+    await intentarMostrarPanel();
+  } else {
+    mostrarLogin();
+  }
+}
+
+async function intentarMostrarPanel() {
+  const { data: admins, error } = await sb.from("admins").select("user_id").limit(1);
+  if (error || !admins || admins.length === 0) {
+    loginError.textContent = "Esta cuenta no tiene permisos de administrador.";
+    await sb.auth.signOut();
+    mostrarLogin();
+    return;
+  }
+  pantallaLogin.style.display = "none";
+  panel.style.display = "block";
+  btnLogout.style.display = "inline-block";
+}
+
+function mostrarLogin() {
+  pantallaLogin.style.display = "block";
+  panel.style.display = "none";
+  btnLogout.style.display = "none";
+}
+
+$("#btn-login").addEventListener("click", async () => {
+  loginError.textContent = "";
+  const email = $("#login-email").value.trim();
+  const password = $("#login-password").value;
+  if (!email || !password) {
+    loginError.textContent = "Escribe tu correo y contrasena.";
+    return;
+  }
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) {
+    loginError.textContent = "Correo o contrasena incorrectos.";
+    return;
+  }
+  await intentarMostrarPanel();
+});
+
+btnLogout.addEventListener("click", async () => {
+  await sb.auth.signOut();
+  mostrarLogin();
+});
+
+// ---------------------------------------------------------------------
+// Consulta principal
+// ---------------------------------------------------------------------
+$("#btn-consultar-prod").addEventListener("click", consultarProductividad);
+
+let visitasActuales = [];
+
+async function consultarProductividad() {
+  const fecha = $("#f-fecha").value;
+  const vacio = $("#vacio-tabla");
+  const tabla = $("#tabla-prod");
+
+  if (!fecha) {
+    vacio.style.display = "block";
+    vacio.textContent = "Elige una fecha primero.";
+    tabla.style.display = "none";
+    return;
+  }
+
+  let query = sb
+    .from("visitas_campo")
+    .select("*, empleados(nombre_completo)")
+    .eq("fecha", fecha)
+    .order("creado_en", { ascending: true });
+
+  const empleado = $("#f-empleado").value.trim();
+  if (empleado) query = query.eq("numero_empleado", empleado);
+
+  const estatus = $("#f-estatus").value;
+  if (estatus) query = query.eq("estatus_visita", estatus);
+
+  const tipo = $("#f-tipo").value;
+  if (tipo) query = query.eq("tipo_lugar", tipo);
+
+  const { data, error } = await query;
+
+  if (error) {
+    vacio.style.display = "block";
+    vacio.textContent = "Error al consultar: " + error.message;
+    tabla.style.display = "none";
+    return;
+  }
+
+  visitasActuales = data || [];
+  pintarResumen(visitasActuales);
+  pintarTabla(visitasActuales);
+}
+
+function pintarResumen(visitas) {
+  const conteos = {};
+  visitas.forEach((v) => { conteos[v.estatus_visita] = (conteos[v.estatus_visita] || 0) + 1; });
+
+  const resumen = $("#resumen-estatus");
+  const partes = [`<div class="pastilla">Total: ${visitas.length}</div>`];
+  Object.keys(ETIQUETAS_ESTATUS).forEach((clave) => {
+    partes.push(`<div class="pastilla">${ETIQUETAS_ESTATUS[clave]}: ${conteos[clave] || 0}</div>`);
+  });
+  resumen.innerHTML = partes.join("");
+}
+
+function pintarTabla(visitas) {
+  const vacio = $("#vacio-tabla");
+  const tabla = $("#tabla-prod");
+  const cuerpo = $("#cuerpo-prod");
+
+  if (visitas.length === 0) {
+    vacio.style.display = "block";
+    vacio.textContent = "No hay visitas registradas con estos filtros.";
+    tabla.style.display = "none";
+    return;
+  }
+
+  vacio.style.display = "none";
+  tabla.style.display = "table";
+  cuerpo.innerHTML = "";
+
+  visitas.forEach((v, indice) => {
+    const hora = new Date(v.creado_en).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
+    const nombre = v.empleados ? v.empleados.nombre_completo : "(no encontrado)";
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${indice + 1}</td>
+      <td>${hora}</td>
+      <td>${v.numero_empleado}</td>
+      <td>${nombre}</td>
+      <td>${v.colonia || "-"}</td>
+      <td>${v.tipo_lugar}</td>
+      <td>
+        <span class="badge">${ETIQUETAS_ESTATUS[v.estatus_visita] || v.estatus_visita}</span>
+        ${v.es_extraordinaria ? '<span class="badge extraordinaria">Extraordinaria</span>' : ""}
+      </td>
+      <td><button class="btn-detalle" data-id="${v.id}">Ver detalle</button></td>
+    `;
+    cuerpo.appendChild(tr);
+  });
+
+  document.querySelectorAll(".btn-detalle").forEach((btn) => {
+    btn.addEventListener("click", () => mostrarDetalle(btn.dataset.id));
+  });
+}
+
+// ---------------------------------------------------------------------
+// Modal de detalle (y boton para ver foto de membresia con URL firmada)
+// ---------------------------------------------------------------------
+function campoDetalle(etiqueta, valor) {
+  if (!valor) return "";
+  return `<dt>${etiqueta}</dt><dd>${valor}</dd>`;
+}
+
+function mostrarDetalle(id) {
+  const v = visitasActuales.find((x) => x.id === id);
+  if (!v) return;
+
+  let html = "";
+  html += campoDetalle("Folio / numero de visita", v.folio);
+  html += campoDetalle("Colonia", v.colonia);
+
+  if (v.tipo_lugar === "NEGOCIO") {
+    html += campoDetalle("Negocio", v.negocio_nombre);
+    html += campoDetalle("Telefono", v.negocio_telefono);
+    html += campoDetalle("Direccion", [v.negocio_calle, v.negocio_cp].filter(Boolean).join(", "));
+  } else if (v.tipo_lugar === "HOGAR") {
+    html += campoDetalle("Direccion", [v.hogar_calle, v.hogar_cp].filter(Boolean).join(", "));
+    html += campoDetalle("Telefono", v.hogar_telefono);
+  } else if (v.tipo_lugar === "MODULO") {
+    html += campoDetalle("Empresa", v.modulo_nombre_empresa);
+    html += campoDetalle("C.P.", v.modulo_cp);
+  }
+
+  html += campoDetalle("Estatus", ETIQUETAS_ESTATUS[v.estatus_visita] || v.estatus_visita);
+  html += campoDetalle("Numero de membresia", v.numero_membresia);
+  html += campoDetalle("Fecha de cita programada", v.fecha_cita_programada);
+
+  html += campoDetalle("Prospecto", v.prospecto_nombre);
+  html += campoDetalle("Telefono del prospecto", v.prospecto_telefono);
+  html += campoDetalle("Celular del prospecto", v.prospecto_celular);
+  html += campoDetalle("Correo del prospecto", v.prospecto_correo);
+
+  html += campoDetalle("Razon de no afiliacion", ETIQUETAS_RAZON[v.razon_no_afiliacion] || v.razon_no_afiliacion);
+  html += campoDetalle("Probabilidad de afiliacion", v.probabilidad_afiliacion);
+  html += campoDetalle("Comentarios", v.comentarios);
+
+  html += campoDetalle("Ubicacion vs ruta", v.estado_ubicacion);
+  html += campoDetalle("Distancia a la ruta", v.distancia_a_ruta_m != null ? Number(v.distancia_a_ruta_m).toFixed(0) + " m" : null);
+  html += campoDetalle("Captura extraordinaria", v.es_extraordinaria ? "Si" : null);
+
+  $("#detalle-visita").innerHTML = html;
+
+  const btnFoto = $("#btn-ver-foto");
+  if (v.foto_membresia_url) {
+    btnFoto.style.display = "block";
+    btnFoto.onclick = () => verFotoMembresia(v.foto_membresia_url);
+  } else {
+    btnFoto.style.display = "none";
+  }
+
+  $("#fondo-modal").style.display = "flex";
+}
+
+async function verFotoMembresia(ruta) {
+  const { data, error } = await sb.storage.from("fotos-membresia").createSignedUrl(ruta, 60);
+  if (error || !data) {
+    alert("No se pudo cargar la foto: " + (error ? error.message : "error desconocido"));
+    return;
+  }
+  window.open(data.signedUrl, "_blank");
+}
+
+$("#btn-cerrar-modal").addEventListener("click", () => {
+  $("#fondo-modal").style.display = "none";
+});
+
+verificarSesion();
