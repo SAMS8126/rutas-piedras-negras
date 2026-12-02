@@ -12,7 +12,7 @@ create or replace function public.reportar_ubicacion(
 returns table (estado text, distancia_m numeric)
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_ruta_id text;
