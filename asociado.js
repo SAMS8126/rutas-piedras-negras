@@ -13,6 +13,8 @@ const pantallaMapa = $("#pantalla-mapa");
 
 let mapa = null;
 let asignacionActualId = null;
+let numeroEmpleadoActual = null;
+let coloniaActual = null;
 let watchId = null;
 let marcadorUbicacion = null;
 let circuloPrecision = null;
@@ -56,6 +58,8 @@ async function buscarMisRutas() {
     errorBox.textContent = "Escribe tu numero de empleado.";
     return;
   }
+
+  numeroEmpleadoActual = numero;
 
   const { data, error } = await sb
     .from("asignaciones_diarias")
@@ -127,6 +131,7 @@ async function abrirRuta(asignacion) {
     ocultarTodasLasPantallas();
     pantallaMapa.style.display = "flex";
     asignacionActualId = asignacion.id;
+    coloniaActual = info.colonia || null;
     $("#msg-reporte").textContent = "";
     $("#msg-reporte").className = "";
     dibujarRuta(detalle);

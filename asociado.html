@@ -33,9 +33,9 @@
   #pantalla-vacio .caja { text-align: center; margin-top: 40px; }
   #pantalla-vacio .icono { font-size: 40px; }
 
-  #barra-mapa { background: var(--azul); color: #fff; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+  #barra-mapa, #barra-visita { background: var(--azul); color: #fff; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
   #btn-volver { background: rgba(255,255,255,.15); border: none; color: #fff; padding: 8px 12px; border-radius: 8px; font-size: 14px; }
-  #titulo-ruta { flex: 1; font-size: 14px; font-weight: 700; }
+  #titulo-ruta, #titulo-visita { flex: 1; font-size: 14px; font-weight: 700; }
   #mapa { flex: 1; min-height: 0; }
   #panel-info { max-height: 42vh; overflow-y: auto; background: #fff; border-top: 2px solid #e5e7eb; padding: 12px 14px 20px; }
   #caja-acceso { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 10px; padding: 10px 12px; font-size: 13.5px; margin-bottom: 10px; color: #7c2d12; }
@@ -52,6 +52,27 @@
   #msg-reporte.aviso { color: #b45309; }
   #msg-reporte.error { color: var(--rojo); }
   #lista-pasos { margin: 0; padding-left: 20px; font-size: 13.5px; line-height: 1.6; color: #333; }
+  #btn-registrar-visita { width: 100%; padding: 11px; font-size: 14px; font-weight: 700; border: none; border-radius: 10px; background: #2563eb; color: #fff; margin-top: 10px; cursor: pointer; }
+
+  #pantalla-visita { position: absolute; inset: 0; background: #fff; display: none; flex-direction: column; }
+  #form-visita { flex: 1; overflow-y: auto; padding: 14px 16px 30px; }
+  .campo-visita { margin-bottom: 12px; }
+  .campo-visita label { display: block; font-size: 12.5px; color: var(--gris); margin-bottom: 4px; font-weight: 600; }
+  .campo-visita input[type=text], .campo-visita input[type=tel], .campo-visita input[type=email],
+  .campo-visita input[type=date], .campo-visita select, .campo-visita textarea {
+    width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px;
+  }
+  .campo-visita textarea { min-height: 60px; resize: vertical; }
+  .opciones-radio label { display: flex; align-items: center; gap: 8px; padding: 8px 0; font-size: 13.5px; border-bottom: 1px solid #f3f4f6; }
+  .opciones-radio input { width: auto; }
+  .seccion-visita { border-top: 2px solid #f3f4f6; padding-top: 12px; margin-top: 12px; }
+  .seccion-visita h3 { font-size: 13.5px; color: var(--azul-osc); margin: 0 0 8px; }
+  #bloque-extraordinaria { display: none; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  #bloque-extraordinaria label { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: #991b1b; }
+  #btn-guardar-visita { width: 100%; padding: 13px; font-size: 15px; font-weight: 700; border: none; border-radius: 10px; background: var(--verde); color: #fff; cursor: pointer; }
+  #msg-visita { font-size: 13px; margin-top: 10px; min-height: 16px; }
+  #msg-visita.ok { color: var(--verde); }
+  #msg-visita.error { color: var(--rojo); }
 </style>
 </head>
 <body>
@@ -101,13 +122,134 @@
     <div id="msg-ubicacion" style="font-size:12.5px; color:#b45309; margin-bottom:8px; min-height:14px;"></div>
     <button id="btn-reportar">Reportar mi ubicacion</button>
     <div id="msg-reporte"></div>
+    <button id="btn-registrar-visita">Registrar visita</button>
     <div id="texto-pasos"></div>
   </div>
+</div>
+
+<div id="pantalla-visita">
+  <div id="barra-visita">
+    <button id="btn-cerrar-visita">&#8592; Cancelar</button>
+    <div id="titulo-visita">Registrar visita</div>
+  </div>
+  <form id="form-visita">
+
+    <div class="campo-visita">
+      <label>Colonia (de tu ruta)</label>
+      <input type="text" id="visita-colonia" disabled />
+    </div>
+
+    <div class="campo-visita">
+      <label>Folio</label>
+      <input type="text" id="visita-folio" />
+    </div>
+
+    <div class="campo-visita">
+      <label>Tipo de lugar visitado</label>
+      <div class="opciones-radio">
+        <label><input type="radio" name="tipo_lugar" value="NEGOCIO" /> A. Negocio</label>
+        <label><input type="radio" name="tipo_lugar" value="HOGAR" /> B. Hogar</label>
+        <label><input type="radio" name="tipo_lugar" value="MODULO" /> C. Modulo (empresa o publico)</label>
+      </div>
+    </div>
+
+    <div id="bloque-negocio" class="seccion-visita" style="display:none;">
+      <h3>A. Datos del negocio</h3>
+      <div class="campo-visita"><label>Nombre del negocio</label><input type="text" id="negocio-nombre" /></div>
+      <div class="campo-visita"><label>Telefono</label><input type="tel" id="negocio-telefono" /></div>
+      <div class="campo-visita"><label>Calle</label><input type="text" id="negocio-calle" /></div>
+      <div class="campo-visita"><label>C.P.</label><input type="text" id="negocio-cp" /></div>
+    </div>
+
+    <div id="bloque-hogar" class="seccion-visita" style="display:none;">
+      <h3>B. Datos del hogar</h3>
+      <div class="campo-visita"><label>Calle</label><input type="text" id="hogar-calle" /></div>
+      <div class="campo-visita"><label>C.P.</label><input type="text" id="hogar-cp" /></div>
+      <div class="campo-visita"><label>Telefono</label><input type="tel" id="hogar-telefono" /></div>
+    </div>
+
+    <div id="bloque-modulo" class="seccion-visita" style="display:none;">
+      <h3>C. Datos del modulo</h3>
+      <div class="campo-visita"><label>Nombre de la empresa</label><input type="text" id="modulo-nombre" /></div>
+      <div class="campo-visita"><label>C.P.</label><input type="text" id="modulo-cp" /></div>
+    </div>
+
+    <div class="seccion-visita">
+      <h3>Labor de venta</h3>
+      <div class="campo-visita">
+        <label>Estatus de la visita</label>
+        <select id="visita-estatus">
+          <option value="">Elige una opcion</option>
+          <option value="V">V - Vendida</option>
+          <option value="RC">RC - Reconcertar cita</option>
+          <option value="CP">CP - Cita programada</option>
+          <option value="SS">SS - Ya es socio</option>
+          <option value="ND">ND - No estaba el dueno</option>
+          <option value="NI">NI - No interesado</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="bloque-membresia" class="campo-visita" style="display:none;">
+      <label>Numero de membresia</label>
+      <input type="text" id="visita-membresia" />
+    </div>
+
+    <div id="bloque-cita" class="campo-visita" style="display:none;">
+      <label>Fecha de la cita programada</label>
+      <input type="date" id="visita-fecha-cita" />
+    </div>
+
+    <div id="bloque-prospecto" class="seccion-visita" style="display:none;">
+      <h3>Datos del prospecto</h3>
+      <div class="campo-visita"><label>Nombre</label><input type="text" id="prospecto-nombre" /></div>
+      <div class="campo-visita"><label>Telefono</label><input type="tel" id="prospecto-telefono" /></div>
+      <div class="campo-visita"><label>Celular</label><input type="tel" id="prospecto-celular" /></div>
+      <div class="campo-visita"><label>Correo electronico</label><input type="email" id="prospecto-correo" /></div>
+    </div>
+
+    <div id="bloque-no-afiliacion" class="seccion-visita" style="display:none;">
+      <h3>Razones por las que no se afilio</h3>
+      <div class="opciones-radio">
+        <label><input type="radio" name="razon" value="UBICACION_CLUB" /> Ubicacion del club</label>
+        <label><input type="radio" name="razon" value="PRECIOS" /> Precios</label>
+        <label><input type="radio" name="razon" value="PRESENTACION_PRODUCTOS" /> Presentacion de productos poco atractiva</label>
+        <label><input type="radio" name="razon" value="CALIDAD_PRODUCTOS" /> Calidad de los productos</label>
+        <label><input type="radio" name="razon" value="PROMOCIONES" /> Promociones no atractivas</label>
+        <label><input type="radio" name="razon" value="SERVICIO_CLIENTE" /> Servicio al cliente</label>
+        <label><input type="radio" name="razon" value="YA_SOCIO_COMPETENCIA" /> Ya es socio de la competencia</label>
+        <label><input type="radio" name="razon" value="ANTES_ERA_SOCIO" /> Antes era socio</label>
+      </div>
+
+      <h3 style="margin-top:14px;">Probabilidad de afiliacion</h3>
+      <div class="opciones-radio">
+        <label><input type="radio" name="probabilidad" value="ALTA" /> Alta</label>
+        <label><input type="radio" name="probabilidad" value="MEDIA" /> Media</label>
+        <label><input type="radio" name="probabilidad" value="BAJA" /> Baja</label>
+      </div>
+    </div>
+
+    <div class="campo-visita">
+      <label>Comentarios</label>
+      <textarea id="visita-comentarios"></textarea>
+    </div>
+
+    <div id="bloque-extraordinaria">
+      <label>
+        <input type="checkbox" id="visita-extraordinaria" />
+        Confirmo que esta es una <b>Captura Extraordinaria</b> (venta/visita fuera de mi ruta asignada).
+      </label>
+    </div>
+
+    <button type="button" id="btn-guardar-visita">Guardar visita</button>
+    <div id="msg-visita"></div>
+  </form>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-config.js"></script>
 <script src="asociado.js?v=3"></script>
+<script src="visita.js?v=1"></script>
 </body>
 </html>
