@@ -13,6 +13,9 @@ const pantallaMapa = $("#pantalla-mapa");
 
 let mapa = null;
 let asignacionActualId = null;
+let watchId = null;
+let marcadorUbicacion = null;
+let circuloPrecision = null;
 
 function ocultarTodasLasPantallas() {
   pantallaNumero.style.display = "none";
@@ -33,6 +36,7 @@ function volverABuscarNumero() {
   pantallaNumero.style.display = "flex";
   $("#numero-empleado").value = "";
   $("#numero-error").textContent = "";
+  detenerUbicacion();
 }
 
 // ---------------------------------------------------------------------
@@ -274,4 +278,63 @@ function dibujarRuta(d) {
 
   const grupo = L.featureGroup(capas);
   mapa.fitBounds(grupo.getBounds(), { padding: [24, 24] });
+
+  iniciarUbicacion();
+}
+
+// ---------------------------------------------------------------------
+// Punterito azul de "donde estoy parado" en el mapa -- 100% local en el
+// navegador, NUNCA se envia a la base de datos. Distinto del boton
+// "Reportar mi ubicacion" de arriba, que si manda el dato a Supabase.
+// ---------------------------------------------------------------------
+$("#btn-ubicacion").addEventListener("click", () => {
+  if (watchId !== null) {
+    detenerUbicacion();
+  } else {
+    iniciarUbicacion();
+  }
+});
+
+function iniciarUbicacion() {
+  if (!navigator.geolocation) return;
+
+  let primeraVez = true;
+  watchId = navigator.geolocation.watchPosition(
+    (pos) => {
+      const ll = [pos.coords.latitude, pos.coords.longitude];
+      if (!marcadorUbicacion) {
+        marcadorUbicacion = L.circleMarker(ll, { radius: 8, color: "#2563eb", fillColor: "#60a5fa", fillOpacity: 1, weight: 2 }).addTo(mapa);
+        circuloPrecision = L.circle(ll, { radius: pos.coords.accuracy, color: "#2563eb", weight: 1, fillOpacity: 0.08 }).addTo(mapa);
+      } else {
+        marcadorUbicacion.setLatLng(ll);
+        circuloPrecision.setLatLng(ll);
+        circuloPrecision.setRadius(pos.coords.accuracy);
+      }
+      if (primeraVez && mapa) {
+        mapa.panTo(ll);
+        primeraVez = false;
+      }
+      const btn = $("#btn-ubicacion");
+      btn.textContent = "Ubicacion activa (toca para apagar)";
+      btn.classList.add("activo");
+    },
+    () => {
+      detenerUbicacion();
+    },
+    { enableHighAccuracy: true, maximumAge: 5000 }
+  );
+}
+
+function detenerUbicacion() {
+  if (watchId !== null) {
+    navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+  }
+  if (marcadorUbicacion) { marcadorUbicacion.remove(); marcadorUbicacion = null; }
+  if (circuloPrecision) { circuloPrecision.remove(); circuloPrecision = null; }
+  const btn = $("#btn-ubicacion");
+  if (btn) {
+    btn.textContent = "Activar mi ubicacion en vivo";
+    btn.classList.remove("activo");
+  }
 }

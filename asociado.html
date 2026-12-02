@@ -45,6 +45,8 @@
   #stats-ruta b { color: #111; }
   #btn-reportar { width: 100%; padding: 11px; font-size: 14px; font-weight: 700; border: none; border-radius: 10px; background: var(--verde); color: #fff; margin-bottom: 6px; cursor: pointer; }
   #btn-reportar:disabled { background: #d1d5db; color: #6b7280; cursor: not-allowed; }
+  #btn-ubicacion { width: 100%; padding: 11px; font-size: 14px; font-weight: 700; border: none; border-radius: 10px; background: var(--verde); color: #fff; margin-bottom: 10px; }
+  #btn-ubicacion.activo { background: var(--gris); }
   #msg-reporte { font-size: 13px; margin-bottom: 10px; min-height: 16px; }
   #msg-reporte.ok { color: var(--verde); }
   #msg-reporte.aviso { color: #b45309; }
@@ -95,6 +97,7 @@
   <div id="panel-info">
     <div id="caja-acceso"></div>
     <div id="stats-ruta"></div>
+    <button id="btn-ubicacion">Activar mi ubicacion en vivo</button>
     <button id="btn-reportar">Reportar mi ubicacion</button>
     <div id="msg-reporte"></div>
     <div id="texto-pasos"></div>
