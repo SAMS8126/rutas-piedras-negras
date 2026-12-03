@@ -235,6 +235,8 @@ function actualizarPreviaMembresia2() {
 
   if (prefijo.length === 2 && consecutivo.length === 8) {
     previa.textContent = `Numero completo: 6902${prefijo}000${consecutivo}`;
+  } else if (!consecutivo) {
+    previa.textContent = "Opcional: dejalo vacio si no se entrego membresia complementaria.";
   } else {
     previa.textContent = "Completa el codigo (2 digitos) y el consecutivo (8 digitos).";
   }
@@ -303,12 +305,14 @@ $("#btn-guardar-visita").addEventListener("click", () => {
     }
   }
   if (estatus === "V") {
-    const prefijo2 = parseInt($("#membresia2-prefijo").value.trim(), 10);
     const consecutivo2 = $("#membresia2-consecutivo").value.trim();
-    if (!prefijo2 || prefijo2 < 40 || prefijo2 > 49 || consecutivo2.length !== 8) {
-      msg.className = "error";
-      msg.textContent = "Revisa el numero de la membresia complementaria: codigo de 40 a 49, y 8 digitos de consecutivo.";
-      return;
+    if (consecutivo2) {
+      const prefijo2 = parseInt($("#membresia2-prefijo").value.trim(), 10);
+      if (!prefijo2 || prefijo2 < 40 || prefijo2 > 49 || consecutivo2.length !== 8) {
+        msg.className = "error";
+        msg.textContent = "La membresia complementaria es opcional, pero si la empiezas a llenar debe quedar completa: codigo de 40 a 49 y 8 digitos de consecutivo.";
+        return;
+      }
     }
   }
 
