@@ -213,13 +213,18 @@
 
     <div id="bloque-membresia" class="campo-visita" style="display:none;">
       <label>Numero de membresia</label>
-      <input type="text" id="visita-membresia" />
+      <div style="display:flex; align-items:center; gap:6px;">
+        <span style="font-weight:700; color:var(--azul-osc);">6902</span>
+        <input type="text" id="membresia-prefijo" maxlength="2" inputmode="numeric" placeholder="43" style="width:54px; text-align:center;" />
+        <span style="font-weight:700; color:var(--azul-osc);">000</span>
+        <input type="text" id="membresia-consecutivo" maxlength="8" inputmode="numeric" placeholder="12345678" style="flex:1; text-align:center;" />
+      </div>
+      <div id="previa-membresia" style="font-size:12px; color:var(--gris); margin-top:6px;"></div>
     </div>
 
     <div id="bloque-foto-membresia" class="campo-visita" style="display:none;">
       <label>Foto de la membresia (opcional)</label>
       <input type="file" id="visita-foto-membresia" accept="image/*" capture="environment" />
-      <div id="aviso-ocr-membresia" style="font-size:12px; color:var(--gris); margin-top:6px; min-height:14px;"></div>
     </div>
 
     <div id="bloque-foto-ine" class="seccion-visita" style="display:none;">
@@ -288,10 +293,9 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-config.js"></script>
 <script src="asociado.js?v=3"></script>
-<script src="visita.js?v=5"></script>
+<script src="visita.js?v=6"></script>
 </body>
 </html>

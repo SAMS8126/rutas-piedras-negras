@@ -137,6 +137,7 @@ $("#visita-estatus").addEventListener("change", () => {
   $("#bloque-membresia").style.display = esVentaOYaSocio ? "block" : "none";
   $("#bloque-foto-membresia").style.display = esVentaOYaSocio ? "block" : "none";
   $("#bloque-foto-ine").style.display = estatus === "V" ? "block" : "none";
+  if (esVentaOYaSocio) prellenarPrefijoMembresia();
 
   const esSeguimiento = estatus === "RC" || estatus === "CP";
   $("#bloque-cita").style.display = esSeguimiento ? "block" : "none";
@@ -170,60 +171,47 @@ function resetearFormularioVisita() {
   $("#bloque-extraordinaria").style.display = "none";
   $("#aviso-direccion-hogar").textContent = "";
   $("#aviso-direccion-negocio").textContent = "";
-  $("#aviso-ocr-membresia").textContent = "";
+  $("#previa-membresia").textContent = "";
   $("#msg-visita").textContent = "";
   $("#msg-visita").className = "";
 }
 
 // ---------------------------------------------------------------------
-// OCR del numero de membresia (lee SOLO digitos, para no confundirse con
-// el nombre u otras letras impresas en la tarjeta). Es solo una sugerencia,
-// siempre revisable/editable por el asociado.
+// Numero de membresia por plantilla: 6902 + codigo (40-49) + 000 + 8 digitos
+// unicos. El codigo se recuerda en este celular para no retecleaarlo cada
+// visita (normalmente no cambia en el dia).
 // ---------------------------------------------------------------------
-$("#visita-foto-membresia").addEventListener("change", async (ev) => {
-  const archivo = ev.target.files[0];
-  const aviso = $("#aviso-ocr-membresia");
-  if (!archivo) {
-    aviso.textContent = "";
-    return;
-  }
-  if (typeof Tesseract === "undefined") {
-    aviso.textContent = "";
-    return;
-  }
+const LLAVE_PREFIJO_MEMBRESIA = "georecon_membresia_prefijo";
 
-  aviso.textContent = "Leyendo el numero de membresia de la foto...";
+function prellenarPrefijoMembresia() {
+  const guardado = localStorage.getItem(LLAVE_PREFIJO_MEMBRESIA);
+  $("#membresia-prefijo").value = guardado || "43";
+  actualizarPreviaMembresia();
+}
 
-  try {
-    const worker = await Tesseract.createWorker("eng");
-    await worker.setParameters({ tessedit_char_whitelist: "0123456789" });
-    const { data } = await worker.recognize(archivo);
-    await worker.terminate();
+function actualizarPreviaMembresia() {
+  const prefijo = $("#membresia-prefijo").value.trim();
+  const consecutivo = $("#membresia-consecutivo").value.trim();
+  const previa = $("#previa-membresia");
 
-    const numeroDetectado = extraerNumeroMembresia(data.text);
-    if (numeroDetectado) {
-      if (!$("#visita-membresia").value) $("#visita-membresia").value = numeroDetectado;
-      aviso.textContent = `Numero detectado: ${numeroDetectado} (revisa que sea correcto).`;
-    } else {
-      aviso.textContent = "No se pudo leer el numero automaticamente. Toma la foto bien enfocada y de cerca, o escribelo a mano.";
-    }
-  } catch (e) {
-    aviso.textContent = "No se pudo leer el numero automaticamente, escribelo a mano.";
+  if (prefijo.length === 2 && consecutivo.length === 8) {
+    previa.textContent = `Numero completo: 6902${prefijo}000${consecutivo}`;
+  } else {
+    previa.textContent = "Completa el codigo (2 digitos) y el consecutivo (8 digitos).";
   }
+}
+
+$("#membresia-prefijo").addEventListener("input", () => {
+  localStorage.setItem(LLAVE_PREFIJO_MEMBRESIA, $("#membresia-prefijo").value.trim());
+  actualizarPreviaMembresia();
 });
+$("#membresia-consecutivo").addEventListener("input", actualizarPreviaMembresia);
 
-function extraerNumeroMembresia(texto) {
-  // Como el OCR solo puede devolver digitos, cualquier otro texto de la
-  // tarjeta (nombre, fecha) se convierte en grupos de digitos sueltos
-  // separados por espacios/saltos de linea. Buscamos el grupo de exactamente
-  // 17 digitos (el tamano real); si no hay uno exacto, usamos el grupo mas
-  // largo como respaldo (si tiene al menos 15).
-  const grupos = texto.split(/\s+/).filter((g) => /^\d+$/.test(g));
-  const exacto = grupos.find((g) => g.length === 17);
-  if (exacto) return exacto;
-
-  const masLargo = grupos.sort((a, b) => b.length - a.length)[0];
-  return masLargo && masLargo.length >= 15 ? masLargo : null;
+function numeroMembresiaCompleto() {
+  const prefijo = $("#membresia-prefijo").value.trim();
+  const consecutivo = $("#membresia-consecutivo").value.trim();
+  if (prefijo.length !== 2 || consecutivo.length !== 8) return null;
+  return `6902${prefijo}000${consecutivo}`;
 }
 
 // ---------------------------------------------------------------------
@@ -248,6 +236,15 @@ $("#btn-guardar-visita").addEventListener("click", () => {
     msg.className = "error";
     msg.textContent = "Cuando la visita fue Vendida, el correo y el telefono del nuevo socio son obligatorios.";
     return;
+  }
+  if ((estatus === "V" || estatus === "SS")) {
+    const prefijo = parseInt($("#membresia-prefijo").value.trim(), 10);
+    const consecutivo = $("#membresia-consecutivo").value.trim();
+    if (!prefijo || prefijo < 40 || prefijo > 49 || consecutivo.length !== 8) {
+      msg.className = "error";
+      msg.textContent = "Revisa el numero de membresia: el codigo debe ser de 40 a 49, y el consecutivo debe tener exactamente 8 digitos.";
+      return;
+    }
   }
 
   if (!navigator.geolocation) {
@@ -313,7 +310,7 @@ async function guardarVisita(lat, lon, precision) {
     p_modulo_nombre_empresa: $("#modulo-nombre").value || null,
     p_modulo_cp: $("#modulo-cp").value || null,
     p_estatus_visita: $("#visita-estatus").value,
-    p_numero_membresia: $("#visita-membresia").value || null,
+    p_numero_membresia: numeroMembresiaCompleto(),
     p_fecha_cita_programada: $("#visita-fecha-cita").value || null,
     p_prospecto_nombre: $("#prospecto-nombre").value || null,
     p_prospecto_telefono: $("#prospecto-telefono").value || null,
