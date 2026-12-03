@@ -147,20 +147,32 @@
         <label><input type="radio" name="tipo_lugar" value="NEGOCIO" /> A. Negocio</label>
         <label><input type="radio" name="tipo_lugar" value="HOGAR" /> B. Hogar</label>
         <label><input type="radio" name="tipo_lugar" value="MODULO" /> C. Modulo (empresa o publico)</label>
+        <label><input type="radio" name="tipo_lugar" value="OPERADORA" /> D. Operadora (Walmart / Bodega Aurrera)</label>
       </div>
+    </div>
+
+    <div id="bloque-competencia" class="campo-visita">
+      <label style="display:flex; align-items:center; gap:8px; font-weight:400;">
+        <input type="checkbox" id="visita-competencia" style="width:auto;" />
+        ¿Es socio de la competencia?
+      </label>
     </div>
 
     <div id="bloque-negocio" class="seccion-visita" style="display:none;">
       <h3>A. Datos del negocio</h3>
       <div class="campo-visita"><label>Nombre del negocio</label><input type="text" id="negocio-nombre" /></div>
       <div class="campo-visita"><label>Telefono</label><input type="tel" id="negocio-telefono" /></div>
+      <div id="aviso-direccion-negocio" style="font-size:12px; color:var(--gris); margin-bottom:6px;"></div>
       <div class="campo-visita"><label>Calle</label><input type="text" id="negocio-calle" /></div>
+      <div class="campo-visita"><label>Numero exterior</label><input type="text" id="negocio-numero-ext" /></div>
       <div class="campo-visita"><label>C.P.</label><input type="text" id="negocio-cp" /></div>
     </div>
 
     <div id="bloque-hogar" class="seccion-visita" style="display:none;">
       <h3>B. Datos del hogar</h3>
+      <div id="aviso-direccion-hogar" style="font-size:12px; color:var(--gris); margin-bottom:6px;"></div>
       <div class="campo-visita"><label>Calle</label><input type="text" id="hogar-calle" /></div>
+      <div class="campo-visita"><label>Numero exterior</label><input type="text" id="hogar-numero-ext" /></div>
       <div class="campo-visita"><label>C.P.</label><input type="text" id="hogar-cp" /></div>
       <div class="campo-visita"><label>Telefono</label><input type="tel" id="hogar-telefono" /></div>
     </div>
@@ -169,6 +181,18 @@
       <h3>C. Datos del modulo</h3>
       <div class="campo-visita"><label>Nombre de la empresa</label><input type="text" id="modulo-nombre" /></div>
       <div class="campo-visita"><label>C.P.</label><input type="text" id="modulo-cp" /></div>
+    </div>
+
+    <div id="bloque-operadora" class="seccion-visita" style="display:none;">
+      <h3>D. Datos de la operadora</h3>
+      <div class="campo-visita">
+        <label>Tienda</label>
+        <select id="operadora-tienda">
+          <option value="">Elige una opcion</option>
+          <option value="WALMART LAS FUENTES">Walmart Las Fuentes</option>
+          <option value="WALMART REPUBLICA">Walmart Republica</option>
+        </select>
+      </div>
     </div>
 
     <div class="seccion-visita">
@@ -198,17 +222,29 @@
       <div id="aviso-ocr-membresia" style="font-size:12px; color:var(--gris); margin-top:6px; min-height:14px;"></div>
     </div>
 
+    <div id="bloque-foto-ine" class="seccion-visita" style="display:none;">
+      <h3>Foto de identificacion (INE)</h3>
+      <div class="campo-visita">
+        <label>INE -- frente</label>
+        <input type="file" id="visita-foto-ine-frente" accept="image/*" capture="environment" />
+      </div>
+      <div class="campo-visita">
+        <label>INE -- reverso</label>
+        <input type="file" id="visita-foto-ine-reverso" accept="image/*" capture="environment" />
+      </div>
+    </div>
+
     <div id="bloque-cita" class="campo-visita" style="display:none;">
-      <label>Fecha de la cita programada</label>
+      <label id="titulo-bloque-cita">Fecha de seguimiento</label>
       <input type="date" id="visita-fecha-cita" />
     </div>
 
     <div id="bloque-prospecto" class="seccion-visita" style="display:none;">
-      <h3>Datos del prospecto</h3>
+      <h3 id="titulo-bloque-prospecto">Datos del prospecto</h3>
       <div class="campo-visita"><label>Nombre</label><input type="text" id="prospecto-nombre" /></div>
       <div class="campo-visita"><label>Telefono</label><input type="tel" id="prospecto-telefono" /></div>
       <div class="campo-visita"><label>Celular</label><input type="tel" id="prospecto-celular" /></div>
-      <div class="campo-visita"><label>Correo electronico</label><input type="email" id="prospecto-correo" /></div>
+      <div class="campo-visita"><label id="titulo-correo-prospecto">Correo electronico</label><input type="email" id="prospecto-correo" /></div>
     </div>
 
     <div id="bloque-razon" class="seccion-visita" style="display:none;">
@@ -256,6 +292,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-config.js"></script>
 <script src="asociado.js?v=3"></script>
-<script src="visita.js?v=4"></script>
+<script src="visita.js?v=5"></script>
 </body>
 </html>

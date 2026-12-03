@@ -7,9 +7,12 @@ const pantallaVisita = $("#pantalla-visita");
 // Meta diaria de visitas -- si algun dia cambia, solo hay que tocar este numero.
 const META_VISITAS_DIARIAS = 50;
 
-// Numero de visita que se esta capturando ahora mismo (se calcula al abrir
-// el formulario y se vuelve a calcular despues de cada guardado exitoso).
+// Numero de visita que se esta capturando ahora mismo.
 let numeroVisitaActual = null;
+
+// Direccion sugerida por GPS (reverse geocoding), se llena al abrir el
+// formulario y se aplica a Hogar/Negocio cuando el asociado elige ese tipo.
+let direccionSugerida = null;
 
 $("#btn-registrar-visita").addEventListener("click", async () => {
   if (!asignacionActualId) {
@@ -21,6 +24,7 @@ $("#btn-registrar-visita").addEventListener("click", async () => {
   pantallaMapa.style.display = "none";
   pantallaVisita.style.display = "flex";
   await actualizarContadorVisitas();
+  buscarDireccionPorGps();
 });
 
 $("#btn-cerrar-visita").addEventListener("click", () => {
@@ -50,7 +54,57 @@ async function actualizarContadorVisitas() {
   caja.textContent =
     faltan > 0
       ? `Esta sera tu visita numero ${numeroVisitaActual} de hoy. Te faltan ${faltan} para tu meta de ${META_VISITAS_DIARIAS}.`
-      : `Esta sera tu visita numero ${numeroVisitaActual} de hoy. ¡Ya cumpliste tu meta de ${META_VISITAS_DIARIAS}! `;
+      : `Esta sera tu visita numero ${numeroVisitaActual} de hoy. Ya cumpliste tu meta de ${META_VISITAS_DIARIAS}.`;
+}
+
+// ---------------------------------------------------------------------
+// Direccion sugerida por GPS (Nominatim/OpenStreetMap, gratuito). Es solo
+// una sugerencia -- el asociado siempre revisa/corrige y agrega el numero
+// exterior a mano.
+// ---------------------------------------------------------------------
+function buscarDireccionPorGps() {
+  direccionSugerida = null;
+  if (!navigator.geolocation) return;
+
+  navigator.geolocation.getCurrentPosition(
+    async (pos) => {
+      try {
+        const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${pos.coords.latitude}&lon=${pos.coords.longitude}&addressdetails=1`;
+        const resp = await fetch(url);
+        const data = await resp.json();
+        const direccion = data.address || {};
+        direccionSugerida = {
+          calle: direccion.road || null,
+          cp: direccion.postcode || null,
+        };
+      } catch (e) {
+        direccionSugerida = null;
+      }
+      aplicarDireccionSugerida(valorRadio("tipo_lugar"));
+    },
+    () => {
+      direccionSugerida = null;
+    },
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+}
+
+function aplicarDireccionSugerida(tipo) {
+  if (tipo !== "HOGAR" && tipo !== "NEGOCIO") return;
+  const prefijo = tipo === "HOGAR" ? "hogar" : "negocio";
+  const aviso = $(`#aviso-direccion-${prefijo}`);
+
+  if (!direccionSugerida) {
+    aviso.textContent = "";
+    return;
+  }
+
+  if (!$(`#${prefijo}-calle`).value && direccionSugerida.calle) $(`#${prefijo}-calle`).value = direccionSugerida.calle;
+  if (!$(`#${prefijo}-cp`).value && direccionSugerida.cp) $(`#${prefijo}-cp`).value = direccionSugerida.cp;
+
+  aviso.textContent = direccionSugerida.calle
+    ? "Direccion sugerida por GPS -- verifica que sea correcta y agrega el numero exterior."
+    : "No se pudo sugerir la direccion por GPS, llena los campos a mano.";
 }
 
 // ---------------------------------------------------------------------
@@ -61,6 +115,8 @@ function actualizarBloquesTipoLugar() {
   $("#bloque-negocio").style.display = tipo === "NEGOCIO" ? "block" : "none";
   $("#bloque-hogar").style.display = tipo === "HOGAR" ? "block" : "none";
   $("#bloque-modulo").style.display = tipo === "MODULO" ? "block" : "none";
+  $("#bloque-operadora").style.display = tipo === "OPERADORA" ? "block" : "none";
+  aplicarDireccionSugerida(tipo);
 }
 document.querySelectorAll('input[name="tipo_lugar"]').forEach((radio) => {
   radio.addEventListener("change", actualizarBloquesTipoLugar);
@@ -68,18 +124,30 @@ document.querySelectorAll('input[name="tipo_lugar"]').forEach((radio) => {
 
 // ---------------------------------------------------------------------
 // Mostrar/ocultar bloques segun el estatus de la visita
-//   V, SS       -> numero de membresia (y foto, solo si V)
-//   CP          -> fecha de cita programada
-//   RC, CP, NI  -> datos del prospecto + probabilidad de afiliacion
-//   NI          -> razones por las que no se afilio
+//   V, SS      -> numero de membresia + foto de membresia (foto INE solo en V)
+//   RC, CP     -> fecha de seguimiento/cita + datos del prospecto + probabilidad
+//   V, CP, NI  -> ademas de RC/CP, el prospecto tambien aplica a V y NI
+//   NI         -> razones por las que no se afilio (SIN probabilidad)
+//   V          -> correo y telefono del nuevo socio son obligatorios
 // ---------------------------------------------------------------------
 $("#visita-estatus").addEventListener("change", () => {
   const estatus = $("#visita-estatus").value;
-  $("#bloque-membresia").style.display = estatus === "V" || estatus === "SS" ? "block" : "none";
-  $("#bloque-foto-membresia").style.display = estatus === "V" ? "block" : "none";
-  $("#bloque-cita").style.display = estatus === "CP" ? "block" : "none";
-  $("#bloque-prospecto").style.display = ["RC", "CP", "NI"].includes(estatus) ? "block" : "none";
-  $("#bloque-probabilidad").style.display = ["RC", "CP", "NI"].includes(estatus) ? "block" : "none";
+
+  const esVentaOYaSocio = estatus === "V" || estatus === "SS";
+  $("#bloque-membresia").style.display = esVentaOYaSocio ? "block" : "none";
+  $("#bloque-foto-membresia").style.display = esVentaOYaSocio ? "block" : "none";
+  $("#bloque-foto-ine").style.display = estatus === "V" ? "block" : "none";
+
+  const esSeguimiento = estatus === "RC" || estatus === "CP";
+  $("#bloque-cita").style.display = esSeguimiento ? "block" : "none";
+  $("#titulo-bloque-cita").textContent = estatus === "RC" ? "Fecha de seguimiento" : "Fecha de la cita programada";
+
+  const necesitaProspecto = ["V", "RC", "CP", "NI"].includes(estatus);
+  $("#bloque-prospecto").style.display = necesitaProspecto ? "block" : "none";
+  $("#titulo-bloque-prospecto").textContent = estatus === "V" ? "Datos del nuevo socio" : "Datos del prospecto";
+  $("#titulo-correo-prospecto").textContent = "Correo electronico" + (estatus === "V" ? " (obligatorio)" : "");
+
+  $("#bloque-probabilidad").style.display = esSeguimiento ? "block" : "none";
   $("#bloque-razon").style.display = estatus === "NI" ? "block" : "none";
 });
 
@@ -90,17 +158,72 @@ function valorRadio(nombre) {
 
 function resetearFormularioVisita() {
   $("#form-visita").reset();
+  direccionSugerida = null;
   actualizarBloquesTipoLugar();
   $("#bloque-membresia").style.display = "none";
   $("#bloque-foto-membresia").style.display = "none";
+  $("#bloque-foto-ine").style.display = "none";
   $("#bloque-cita").style.display = "none";
   $("#bloque-prospecto").style.display = "none";
   $("#bloque-razon").style.display = "none";
   $("#bloque-probabilidad").style.display = "none";
   $("#bloque-extraordinaria").style.display = "none";
+  $("#aviso-direccion-hogar").textContent = "";
+  $("#aviso-direccion-negocio").textContent = "";
   $("#aviso-ocr-membresia").textContent = "";
   $("#msg-visita").textContent = "";
   $("#msg-visita").className = "";
+}
+
+// ---------------------------------------------------------------------
+// OCR del numero de membresia (lee SOLO digitos, para no confundirse con
+// el nombre u otras letras impresas en la tarjeta). Es solo una sugerencia,
+// siempre revisable/editable por el asociado.
+// ---------------------------------------------------------------------
+$("#visita-foto-membresia").addEventListener("change", async (ev) => {
+  const archivo = ev.target.files[0];
+  const aviso = $("#aviso-ocr-membresia");
+  if (!archivo) {
+    aviso.textContent = "";
+    return;
+  }
+  if (typeof Tesseract === "undefined") {
+    aviso.textContent = "";
+    return;
+  }
+
+  aviso.textContent = "Leyendo el numero de membresia de la foto...";
+
+  try {
+    const worker = await Tesseract.createWorker("eng");
+    await worker.setParameters({ tessedit_char_whitelist: "0123456789" });
+    const { data } = await worker.recognize(archivo);
+    await worker.terminate();
+
+    const numeroDetectado = extraerNumeroMembresia(data.text);
+    if (numeroDetectado) {
+      if (!$("#visita-membresia").value) $("#visita-membresia").value = numeroDetectado;
+      aviso.textContent = `Numero detectado: ${numeroDetectado} (revisa que sea correcto).`;
+    } else {
+      aviso.textContent = "No se pudo leer el numero automaticamente. Toma la foto bien enfocada y de cerca, o escribelo a mano.";
+    }
+  } catch (e) {
+    aviso.textContent = "No se pudo leer el numero automaticamente, escribelo a mano.";
+  }
+});
+
+function extraerNumeroMembresia(texto) {
+  // Como el OCR solo puede devolver digitos, cualquier otro texto de la
+  // tarjeta (nombre, fecha) se convierte en grupos de digitos sueltos
+  // separados por espacios/saltos de linea. Buscamos el grupo de exactamente
+  // 17 digitos (el tamano real); si no hay uno exacto, usamos el grupo mas
+  // largo como respaldo (si tiene al menos 15).
+  const grupos = texto.split(/\s+/).filter((g) => /^\d+$/.test(g));
+  const exacto = grupos.find((g) => g.length === 17);
+  if (exacto) return exacto;
+
+  const masLargo = grupos.sort((a, b) => b.length - a.length)[0];
+  return masLargo && masLargo.length >= 15 ? masLargo : null;
 }
 
 // ---------------------------------------------------------------------
@@ -113,12 +236,17 @@ $("#btn-guardar-visita").addEventListener("click", () => {
 
   if (!tipoLugar) {
     msg.className = "error";
-    msg.textContent = "Elige el tipo de lugar visitado (Negocio, Hogar o Modulo).";
+    msg.textContent = "Elige el tipo de lugar visitado.";
     return;
   }
   if (!estatus) {
     msg.className = "error";
     msg.textContent = "Elige el estatus de la visita.";
+    return;
+  }
+  if (estatus === "V" && (!$("#prospecto-correo").value.trim() || !$("#prospecto-telefono").value.trim())) {
+    msg.className = "error";
+    msg.textContent = "Cuando la visita fue Vendida, el correo y el telefono del nuevo socio son obligatorios.";
     return;
   }
 
@@ -145,67 +273,15 @@ $("#btn-guardar-visita").addEventListener("click", () => {
   );
 });
 
-async function subirFotoMembresia() {
-  const archivo = $("#visita-foto-membresia").files[0];
+async function subirFoto(idInput, bucket, prefijo) {
+  const archivo = $(idInput).files[0];
   if (!archivo) return null;
 
-  const nombreArchivo = `${numeroEmpleadoActual}_${Date.now()}_${archivo.name}`;
-  const { data, error } = await sb.storage.from("fotos-membresia").upload(nombreArchivo, archivo);
+  const nombreArchivo = `${numeroEmpleadoActual}_${prefijo}_${Date.now()}_${archivo.name}`;
+  const { data, error } = await sb.storage.from(bucket).upload(nombreArchivo, archivo);
 
-  if (error) {
-    // No bloqueamos el guardado de la visita solo porque la foto fallo.
-    return null;
-  }
+  if (error) return null;
   return data.path;
-}
-
-// ---------------------------------------------------------------------
-// Lectura automatica (OCR) del numero de membresia en la foto. Es solo una
-// sugerencia -- el asociado siempre puede revisar/corregir el campo a mano.
-// ---------------------------------------------------------------------
-$("#visita-foto-membresia").addEventListener("change", async (ev) => {
-  const archivo = ev.target.files[0];
-  const aviso = $("#aviso-ocr-membresia");
-  if (!archivo) {
-    aviso.textContent = "";
-    return;
-  }
-
-  if (typeof Tesseract === "undefined") {
-    aviso.textContent = "";
-    return;
-  }
-
-  aviso.textContent = "Leyendo el numero de membresia de la foto...";
-
-  try {
-    const resultado = await Tesseract.recognize(archivo, "eng");
-    const numeroDetectado = extraerNumeroMembresia(resultado.data.text);
-
-    if (numeroDetectado) {
-      if (!$("#visita-membresia").value) {
-        $("#visita-membresia").value = numeroDetectado;
-      }
-      aviso.textContent = `Numero detectado: ${numeroDetectado} (revisa que sea correcto).`;
-    } else {
-      aviso.textContent = "No se pudo leer el numero automaticamente, escribelo a mano.";
-    }
-  } catch (e) {
-    aviso.textContent = "No se pudo leer el numero automaticamente, escribelo a mano.";
-  }
-});
-
-function extraerNumeroMembresia(texto) {
-  // El numero de membresia es de 17 digitos. El OCR a veces lo detecta con
-  // espacios/guiones de separacion, asi que primero buscamos esos grupos y,
-  // si no hay, una racha de 17 digitos pegados.
-  const candidatos = texto.match(/\d[\d\s-]{13,30}\d/g) || [];
-  for (const candidato of candidatos) {
-    const limpio = candidato.replace(/[\s-]/g, "");
-    if (limpio.length === 17) return limpio;
-  }
-  const directo = texto.match(/\d{17}/);
-  return directo ? directo[0] : null;
 }
 
 async function guardarVisita(lat, lon, precision) {
@@ -214,7 +290,12 @@ async function guardarVisita(lat, lon, precision) {
 
   msg.textContent = "Guardando visita...";
 
-  const fotoMembresiaUrl = await subirFotoMembresia();
+  const fotoMembresiaUrl = await subirFoto("#visita-foto-membresia", "fotos-membresia", "membresia");
+  const fotoIneFrenteUrl = await subirFoto("#visita-foto-ine-frente", "fotos-ine", "ine-frente");
+  const fotoIneReversoUrl = await subirFoto("#visita-foto-ine-reverso", "fotos-ine", "ine-reverso");
+
+  const negocioCalleCompleta = [$("#negocio-calle").value, $("#negocio-numero-ext").value].filter(Boolean).join(" ");
+  const hogarCalleCompleta = [$("#hogar-calle").value, $("#hogar-numero-ext").value].filter(Boolean).join(" ");
 
   const payload = {
     p_asignacion_id: asignacionActualId,
@@ -224,9 +305,9 @@ async function guardarVisita(lat, lon, precision) {
     p_tipo_lugar: valorRadio("tipo_lugar"),
     p_negocio_nombre: $("#negocio-nombre").value || null,
     p_negocio_telefono: $("#negocio-telefono").value || null,
-    p_negocio_calle: $("#negocio-calle").value || null,
+    p_negocio_calle: negocioCalleCompleta || null,
     p_negocio_cp: $("#negocio-cp").value || null,
-    p_hogar_calle: $("#hogar-calle").value || null,
+    p_hogar_calle: hogarCalleCompleta || null,
     p_hogar_cp: $("#hogar-cp").value || null,
     p_hogar_telefono: $("#hogar-telefono").value || null,
     p_modulo_nombre_empresa: $("#modulo-nombre").value || null,
@@ -246,6 +327,10 @@ async function guardarVisita(lat, lon, precision) {
     p_lon: lon,
     p_precision: precision,
     p_foto_membresia_url: fotoMembresiaUrl,
+    p_es_socio_competencia: $("#visita-competencia").checked,
+    p_foto_ine_frente_url: fotoIneFrenteUrl,
+    p_foto_ine_reverso_url: fotoIneReversoUrl,
+    p_operadora_tienda: $("#operadora-tienda").value || null,
   };
 
   const { error } = await sb.rpc("registrar_visita_campo", payload);
@@ -270,5 +355,6 @@ async function guardarVisita(lat, lon, precision) {
     resetearFormularioVisita();
     $("#visita-colonia").value = coloniaActual || "";
     await actualizarContadorVisitas();
+    buscarDireccionPorGps();
   }, 1200);
 }

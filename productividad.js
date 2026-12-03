@@ -200,6 +200,8 @@ function mostrarDetalle(id) {
   } else if (v.tipo_lugar === "MODULO") {
     html += campoDetalle("Empresa", v.modulo_nombre_empresa);
     html += campoDetalle("C.P.", v.modulo_cp);
+  } else if (v.tipo_lugar === "OPERADORA") {
+    html += campoDetalle("Tienda", v.operadora_tienda);
   }
 
   html += campoDetalle("Estatus", ETIQUETAS_ESTATUS[v.estatus_visita] || v.estatus_visita);
@@ -213,6 +215,8 @@ function mostrarDetalle(id) {
 
   html += campoDetalle("Razon de no afiliacion", ETIQUETAS_RAZON[v.razon_no_afiliacion] || v.razon_no_afiliacion);
   html += campoDetalle("Probabilidad de afiliacion", v.probabilidad_afiliacion);
+  html += campoDetalle("Operadora", v.operadora_tienda);
+  html += campoDetalle("Es socio de la competencia", v.es_socio_competencia ? "Si" : null);
   html += campoDetalle("Comentarios", v.comentarios);
 
   html += campoDetalle("Ubicacion vs ruta", v.estado_ubicacion);
@@ -223,17 +227,33 @@ function mostrarDetalle(id) {
 
   const btnFoto = $("#btn-ver-foto");
   if (v.foto_membresia_url) {
-    btnFoto.style.display = "block";
-    btnFoto.onclick = () => verFotoMembresia(v.foto_membresia_url);
+    btnFoto.style.display = "inline-block";
+    btnFoto.onclick = () => verFotoPrivada("fotos-membresia", v.foto_membresia_url);
   } else {
     btnFoto.style.display = "none";
+  }
+
+  const btnIneFrente = $("#btn-ver-ine-frente");
+  if (v.foto_ine_frente_url) {
+    btnIneFrente.style.display = "inline-block";
+    btnIneFrente.onclick = () => verFotoPrivada("fotos-ine", v.foto_ine_frente_url);
+  } else {
+    btnIneFrente.style.display = "none";
+  }
+
+  const btnIneReverso = $("#btn-ver-ine-reverso");
+  if (v.foto_ine_reverso_url) {
+    btnIneReverso.style.display = "inline-block";
+    btnIneReverso.onclick = () => verFotoPrivada("fotos-ine", v.foto_ine_reverso_url);
+  } else {
+    btnIneReverso.style.display = "none";
   }
 
   $("#fondo-modal").style.display = "flex";
 }
 
-async function verFotoMembresia(ruta) {
-  const { data, error } = await sb.storage.from("fotos-membresia").createSignedUrl(ruta, 60);
+async function verFotoPrivada(bucket, ruta) {
+  const { data, error } = await sb.storage.from(bucket).createSignedUrl(ruta, 60);
   if (error || !data) {
     alert("No se pudo cargar la foto: " + (error ? error.message : "error desconocido"));
     return;
@@ -243,6 +263,50 @@ async function verFotoMembresia(ruta) {
 
 $("#btn-cerrar-modal").addEventListener("click", () => {
   $("#fondo-modal").style.display = "none";
+});
+
+// ---------------------------------------------------------------------
+// Exportar a CSV solo las visitas Vendidas (control de plasticos vendidos)
+// ---------------------------------------------------------------------
+$("#btn-exportar-membresias").addEventListener("click", () => {
+  const vendidas = visitasActuales.filter((v) => v.estatus_visita === "V");
+
+  if (vendidas.length === 0) {
+    alert("No hay visitas 'Vendida' en los resultados actuales para exportar.");
+    return;
+  }
+
+  const encabezados = [
+    "Fecha", "Hora", "Numero de empleado", "Asociado", "Numero de membresia",
+    "Colonia", "Tipo de lugar", "Nombre del socio", "Telefono", "Correo",
+    "Es socio de la competencia", "Captura extraordinaria",
+  ];
+
+  const filas = vendidas.map((v) => [
+    v.fecha,
+    new Date(v.creado_en).toLocaleTimeString("es-MX"),
+    v.numero_empleado,
+    v.empleados ? v.empleados.nombre_completo : "",
+    v.numero_membresia || "",
+    v.colonia || "",
+    v.tipo_lugar,
+    v.prospecto_nombre || "",
+    v.prospecto_telefono || "",
+    v.prospecto_correo || "",
+    v.es_socio_competencia ? "Si" : "No",
+    v.es_extraordinaria ? "Si" : "No",
+  ]);
+
+  const csv = [encabezados, ...filas]
+    .map((fila) => fila.map((campo) => `"${String(campo).replace(/"/g, '""')}"`).join(","))
+    .join("\n");
+
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const enlace = document.createElement("a");
+  enlace.href = URL.createObjectURL(blob);
+  enlace.download = `membresias_vendidas_${$("#f-fecha").value || "reporte"}.csv`;
+  enlace.click();
+  URL.revokeObjectURL(enlace.href);
 });
 
 verificarSesion();
