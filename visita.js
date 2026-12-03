@@ -136,8 +136,12 @@ $("#visita-estatus").addEventListener("change", () => {
   const esVentaOYaSocio = estatus === "V" || estatus === "SS";
   $("#bloque-membresia").style.display = esVentaOYaSocio ? "block" : "none";
   $("#bloque-foto-membresia").style.display = esVentaOYaSocio ? "block" : "none";
-  $("#bloque-foto-ine").style.display = estatus === "V" ? "block" : "none";
-  if (esVentaOYaSocio) prellenarPrefijoMembresia();
+  if (esVentaOYaSocio) prellenarPrefijosMembresia();
+
+  const esVenta = estatus === "V";
+  $("#bloque-ine").style.display = esVenta ? "block" : "none";
+  $("#bloque-membresia-complementaria").style.display = esVenta ? "block" : "none";
+  $("#bloque-ine2").style.display = esVenta ? "block" : "none";
 
   const esSeguimiento = estatus === "RC" || estatus === "CP";
   $("#bloque-cita").style.display = esSeguimiento ? "block" : "none";
@@ -152,6 +156,20 @@ $("#visita-estatus").addEventListener("change", () => {
   $("#bloque-razon").style.display = estatus === "NI" ? "block" : "none";
 });
 
+// ---------------------------------------------------------------------
+// Toggle "no cuenta con INE fisico" -> cambia a captura manual
+// ---------------------------------------------------------------------
+$("#ine-sin-fisico").addEventListener("change", () => {
+  const sinIne = $("#ine-sin-fisico").checked;
+  $("#bloque-foto-ine").style.display = sinIne ? "none" : "block";
+  $("#bloque-ine-manual").style.display = sinIne ? "block" : "none";
+});
+$("#ine2-sin-fisico").addEventListener("change", () => {
+  const sinIne = $("#ine2-sin-fisico").checked;
+  $("#bloque-foto-ine2").style.display = sinIne ? "none" : "block";
+  $("#bloque-ine2-manual").style.display = sinIne ? "block" : "none";
+});
+
 function valorRadio(nombre) {
   const marcado = document.querySelector(`input[name="${nombre}"]:checked`);
   return marcado ? marcado.value : null;
@@ -163,7 +181,13 @@ function resetearFormularioVisita() {
   actualizarBloquesTipoLugar();
   $("#bloque-membresia").style.display = "none";
   $("#bloque-foto-membresia").style.display = "none";
-  $("#bloque-foto-ine").style.display = "none";
+  $("#bloque-ine").style.display = "none";
+  $("#bloque-foto-ine").style.display = "block";
+  $("#bloque-ine-manual").style.display = "none";
+  $("#bloque-membresia-complementaria").style.display = "none";
+  $("#bloque-ine2").style.display = "none";
+  $("#bloque-foto-ine2").style.display = "block";
+  $("#bloque-ine2-manual").style.display = "none";
   $("#bloque-cita").style.display = "none";
   $("#bloque-prospecto").style.display = "none";
   $("#bloque-razon").style.display = "none";
@@ -172,6 +196,7 @@ function resetearFormularioVisita() {
   $("#aviso-direccion-hogar").textContent = "";
   $("#aviso-direccion-negocio").textContent = "";
   $("#previa-membresia").textContent = "";
+  $("#previa-membresia2").textContent = "";
   $("#msg-visita").textContent = "";
   $("#msg-visita").className = "";
 }
@@ -183,10 +208,12 @@ function resetearFormularioVisita() {
 // ---------------------------------------------------------------------
 const LLAVE_PREFIJO_MEMBRESIA = "georecon_membresia_prefijo";
 
-function prellenarPrefijoMembresia() {
-  const guardado = localStorage.getItem(LLAVE_PREFIJO_MEMBRESIA);
-  $("#membresia-prefijo").value = guardado || "43";
+function prellenarPrefijosMembresia() {
+  const guardado = localStorage.getItem(LLAVE_PREFIJO_MEMBRESIA) || "43";
+  $("#membresia-prefijo").value = guardado;
+  $("#membresia2-prefijo").value = guardado;
   actualizarPreviaMembresia();
+  actualizarPreviaMembresia2();
 }
 
 function actualizarPreviaMembresia() {
@@ -201,15 +228,39 @@ function actualizarPreviaMembresia() {
   }
 }
 
+function actualizarPreviaMembresia2() {
+  const prefijo = $("#membresia2-prefijo").value.trim();
+  const consecutivo = $("#membresia2-consecutivo").value.trim();
+  const previa = $("#previa-membresia2");
+
+  if (prefijo.length === 2 && consecutivo.length === 8) {
+    previa.textContent = `Numero completo: 6902${prefijo}000${consecutivo}`;
+  } else {
+    previa.textContent = "Completa el codigo (2 digitos) y el consecutivo (8 digitos).";
+  }
+}
+
 $("#membresia-prefijo").addEventListener("input", () => {
   localStorage.setItem(LLAVE_PREFIJO_MEMBRESIA, $("#membresia-prefijo").value.trim());
   actualizarPreviaMembresia();
 });
 $("#membresia-consecutivo").addEventListener("input", actualizarPreviaMembresia);
+$("#membresia2-prefijo").addEventListener("input", () => {
+  localStorage.setItem(LLAVE_PREFIJO_MEMBRESIA, $("#membresia2-prefijo").value.trim());
+  actualizarPreviaMembresia2();
+});
+$("#membresia2-consecutivo").addEventListener("input", actualizarPreviaMembresia2);
 
 function numeroMembresiaCompleto() {
   const prefijo = $("#membresia-prefijo").value.trim();
   const consecutivo = $("#membresia-consecutivo").value.trim();
+  if (prefijo.length !== 2 || consecutivo.length !== 8) return null;
+  return `6902${prefijo}000${consecutivo}`;
+}
+
+function numeroMembresiaComplementariaCompleto() {
+  const prefijo = $("#membresia2-prefijo").value.trim();
+  const consecutivo = $("#membresia2-consecutivo").value.trim();
   if (prefijo.length !== 2 || consecutivo.length !== 8) return null;
   return `6902${prefijo}000${consecutivo}`;
 }
@@ -232,6 +283,11 @@ $("#btn-guardar-visita").addEventListener("click", () => {
     msg.textContent = "Elige el estatus de la visita.";
     return;
   }
+  if (!valorRadio("es_socio_competencia")) {
+    msg.className = "error";
+    msg.textContent = "Indica si es socio de la competencia (Si o No).";
+    return;
+  }
   if (estatus === "V" && (!$("#prospecto-correo").value.trim() || !$("#prospecto-telefono").value.trim())) {
     msg.className = "error";
     msg.textContent = "Cuando la visita fue Vendida, el correo y el telefono del nuevo socio son obligatorios.";
@@ -243,6 +299,15 @@ $("#btn-guardar-visita").addEventListener("click", () => {
     if (!prefijo || prefijo < 40 || prefijo > 49 || consecutivo.length !== 8) {
       msg.className = "error";
       msg.textContent = "Revisa el numero de membresia: el codigo debe ser de 40 a 49, y el consecutivo debe tener exactamente 8 digitos.";
+      return;
+    }
+  }
+  if (estatus === "V") {
+    const prefijo2 = parseInt($("#membresia2-prefijo").value.trim(), 10);
+    const consecutivo2 = $("#membresia2-consecutivo").value.trim();
+    if (!prefijo2 || prefijo2 < 40 || prefijo2 > 49 || consecutivo2.length !== 8) {
+      msg.className = "error";
+      msg.textContent = "Revisa el numero de la membresia complementaria: codigo de 40 a 49, y 8 digitos de consecutivo.";
       return;
     }
   }
@@ -290,6 +355,9 @@ async function guardarVisita(lat, lon, precision) {
   const fotoMembresiaUrl = await subirFoto("#visita-foto-membresia", "fotos-membresia", "membresia");
   const fotoIneFrenteUrl = await subirFoto("#visita-foto-ine-frente", "fotos-ine", "ine-frente");
   const fotoIneReversoUrl = await subirFoto("#visita-foto-ine-reverso", "fotos-ine", "ine-reverso");
+  const fotoMembresia2Url = await subirFoto("#visita-foto-membresia2", "fotos-membresia", "membresia2");
+  const fotoIne2FrenteUrl = await subirFoto("#visita-foto-ine2-frente", "fotos-ine", "ine2-frente");
+  const fotoIne2ReversoUrl = await subirFoto("#visita-foto-ine2-reverso", "fotos-ine", "ine2-reverso");
 
   const negocioCalleCompleta = [$("#negocio-calle").value, $("#negocio-numero-ext").value].filter(Boolean).join(" ");
   const hogarCalleCompleta = [$("#hogar-calle").value, $("#hogar-numero-ext").value].filter(Boolean).join(" ");
@@ -324,10 +392,16 @@ async function guardarVisita(lat, lon, precision) {
     p_lon: lon,
     p_precision: precision,
     p_foto_membresia_url: fotoMembresiaUrl,
-    p_es_socio_competencia: $("#visita-competencia").checked,
+    p_es_socio_competencia: valorRadio("es_socio_competencia") === "SI",
     p_foto_ine_frente_url: fotoIneFrenteUrl,
     p_foto_ine_reverso_url: fotoIneReversoUrl,
     p_operadora_tienda: $("#operadora-tienda").value || null,
+    p_numero_membresia_complementaria: numeroMembresiaComplementariaCompleto(),
+    p_foto_membresia_complementaria_url: fotoMembresia2Url,
+    p_foto_ine2_frente_url: fotoIne2FrenteUrl,
+    p_foto_ine2_reverso_url: fotoIne2ReversoUrl,
+    p_ine_manual: $("#ine-sin-fisico").checked ? ($("#ine-manual").value || null) : null,
+    p_ine2_manual: $("#ine2-sin-fisico").checked ? ($("#ine2-manual").value || null) : null,
   };
 
   const { error } = await sb.rpc("registrar_visita_campo", payload);

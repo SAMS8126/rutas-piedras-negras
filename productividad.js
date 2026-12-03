@@ -206,6 +206,7 @@ function mostrarDetalle(id) {
 
   html += campoDetalle("Estatus", ETIQUETAS_ESTATUS[v.estatus_visita] || v.estatus_visita);
   html += campoDetalle("Numero de membresia", v.numero_membresia);
+  html += campoDetalle("Numero de membresia complementaria", v.numero_membresia_complementaria);
   html += campoDetalle("Fecha de cita programada", v.fecha_cita_programada);
 
   html += campoDetalle("Prospecto", v.prospecto_nombre);
@@ -217,6 +218,8 @@ function mostrarDetalle(id) {
   html += campoDetalle("Probabilidad de afiliacion", v.probabilidad_afiliacion);
   html += campoDetalle("Operadora", v.operadora_tienda);
   html += campoDetalle("Es socio de la competencia", v.es_socio_competencia ? "Si" : null);
+  html += campoDetalle("Identificacion a mano (socio principal)", v.ine_manual);
+  html += campoDetalle("Identificacion a mano (complementaria)", v.ine2_manual);
   html += campoDetalle("Comentarios", v.comentarios);
 
   html += campoDetalle("Ubicacion vs ruta", v.estado_ubicacion);
@@ -249,6 +252,30 @@ function mostrarDetalle(id) {
     btnIneReverso.style.display = "none";
   }
 
+  const btnFoto2 = $("#btn-ver-foto2");
+  if (v.foto_membresia_complementaria_url) {
+    btnFoto2.style.display = "inline-block";
+    btnFoto2.onclick = () => verFotoPrivada("fotos-membresia", v.foto_membresia_complementaria_url);
+  } else {
+    btnFoto2.style.display = "none";
+  }
+
+  const btnIne2Frente = $("#btn-ver-ine2-frente");
+  if (v.foto_ine2_frente_url) {
+    btnIne2Frente.style.display = "inline-block";
+    btnIne2Frente.onclick = () => verFotoPrivada("fotos-ine", v.foto_ine2_frente_url);
+  } else {
+    btnIne2Frente.style.display = "none";
+  }
+
+  const btnIne2Reverso = $("#btn-ver-ine2-reverso");
+  if (v.foto_ine2_reverso_url) {
+    btnIne2Reverso.style.display = "inline-block";
+    btnIne2Reverso.onclick = () => verFotoPrivada("fotos-ine", v.foto_ine2_reverso_url);
+  } else {
+    btnIne2Reverso.style.display = "none";
+  }
+
   $("#fondo-modal").style.display = "flex";
 }
 
@@ -277,7 +304,7 @@ $("#btn-exportar-membresias").addEventListener("click", () => {
   }
 
   const encabezados = [
-    "Fecha", "Hora", "Numero de empleado", "Asociado", "Numero de membresia",
+    "Fecha", "Hora", "Numero de empleado", "Asociado", "Numero de membresia", "Numero de membresia complementaria",
     "Colonia", "Tipo de lugar", "Nombre del socio", "Telefono", "Correo",
     "Es socio de la competencia", "Captura extraordinaria",
   ];
@@ -288,6 +315,7 @@ $("#btn-exportar-membresias").addEventListener("click", () => {
     v.numero_empleado,
     v.empleados ? v.empleados.nombre_completo : "",
     v.numero_membresia || "",
+    v.numero_membresia_complementaria || "",
     v.colonia || "",
     v.tipo_lugar,
     v.prospecto_nombre || "",
