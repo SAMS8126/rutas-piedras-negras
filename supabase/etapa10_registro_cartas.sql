@@ -5,10 +5,10 @@
 -- seguimiento en el tiempo.
 --
 -- Se dejaron FUERA del digital los campos del papel que son datos duros de
--- RRHH de la empresa (numero de empleados potenciales, rotacion promedio
--- anual, salario promedio mensual, aportacion mensual al grupo, otras
--- prestaciones) porque no aportan al REPORTE DE SEGUIMIENTO en si -- son
--- info de contexto que, si algun dia hace falta, se agrega en Observaciones.
+-- RRHH/financieros de la empresa que NO aportan al reporte de seguimiento en
+-- si (rotacion promedio anual, salario promedio mensual, aportacion mensual
+-- al grupo, otras prestaciones). El numero de empleados POTENCIALES SI se
+-- incluye -- marca el techo/saturacion de ventas de membresia en esa empresa.
 --
 -- Tambien se reemplazo la rejilla rigida de "1er/2do/3er/4to trimestre" del
 -- papel por una bitacora de seguimientos con fecha libre (mejor que forzar
@@ -37,6 +37,7 @@ create table if not exists public.grupos_calificados (
   presidente_dueno            text,
   gerente_compras             text,
   numero_integrantes          integer,
+  numero_empleados_potenciales integer,  -- techo de saturacion de ventas
 
   tiene_membresia_negocio     boolean not null default false,
   numero_membresia_negocio    text,
@@ -112,6 +113,7 @@ create or replace function public.registrar_grupo_calificado(
   p_presidente_dueno            text,
   p_gerente_compras             text,
   p_numero_integrantes          integer,
+  p_numero_empleados_potenciales integer,
   p_tiene_membresia_negocio     boolean,
   p_numero_membresia_negocio    text,
   p_es_proveedor_walmart        boolean,
@@ -134,12 +136,14 @@ begin
     insert into public.grupos_calificados (
       nombre_comercial, razon_social, domicilio, telefono, correo_electronico,
       persona_contacto, puesto_contacto, presidente_dueno, gerente_compras,
-      numero_integrantes, tiene_membresia_negocio, numero_membresia_negocio,
+      numero_integrantes, numero_empleados_potenciales,
+      tiene_membresia_negocio, numero_membresia_negocio,
       es_proveedor_walmart, numero_empleado_coordinador
     ) values (
       p_nombre_comercial, p_razon_social, p_domicilio, p_telefono, p_correo_electronico,
       p_persona_contacto, p_puesto_contacto, p_presidente_dueno, p_gerente_compras,
-      p_numero_integrantes, p_tiene_membresia_negocio, p_numero_membresia_negocio,
+      p_numero_integrantes, p_numero_empleados_potenciales,
+      p_tiene_membresia_negocio, p_numero_membresia_negocio,
       p_es_proveedor_walmart, p_numero_empleado_coordinador
     )
     returning id into v_id;
@@ -155,6 +159,7 @@ begin
       presidente_dueno = p_presidente_dueno,
       gerente_compras = p_gerente_compras,
       numero_integrantes = p_numero_integrantes,
+      numero_empleados_potenciales = p_numero_empleados_potenciales,
       tiene_membresia_negocio = p_tiene_membresia_negocio,
       numero_membresia_negocio = p_numero_membresia_negocio,
       es_proveedor_walmart = p_es_proveedor_walmart,
