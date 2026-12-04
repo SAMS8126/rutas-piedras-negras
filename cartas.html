@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GEORECON | Registro de Cartas (Admin)</title>
+<style>
+  :root { --azul: #004F9F; --azul-osc: #003b78; --verde: #16a34a; --rojo: #dc2626; --gris: #6b7280; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: #f3f4f6; }
+  header { background: var(--azul); color: #fff; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 16px; }
+  header a { color: #fff; font-size: 13px; opacity: .9; }
+  #btn-logout { background: rgba(255,255,255,.15); border: none; color: #fff; padding: 8px 12px; border-radius: 8px; cursor: pointer; }
+
+  #pantalla-login { max-width: 360px; margin: 60px auto; background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 1px 6px rgba(0,0,0,.1); }
+  #pantalla-login h2 { margin-top: 0; font-size: 18px; }
+  #pantalla-login input { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; }
+  #pantalla-login button { width: 100%; padding: 11px; border: none; border-radius: 8px; background: var(--azul); color: #fff; font-weight: 700; cursor: pointer; }
+  #login-error { color: var(--rojo); font-size: 13px; min-height: 18px; margin-bottom: 8px; }
+
+  main { max-width: 1100px; margin: 0 auto; padding: 18px; display: none; }
+  .tarjeta { background: #fff; border-radius: 12px; padding: 18px; margin-bottom: 18px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .tarjeta h2 { margin-top: 0; font-size: 15px; color: var(--azul-osc); }
+  .fila-form { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; align-items: flex-end; }
+  .fila-form > div { flex: 1; min-width: 160px; }
+  label { display: block; font-size: 12px; color: var(--gris); margin-bottom: 4px; }
+  input, select { width: 100%; padding: 9px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; }
+  button.accion { padding: 10px 16px; border: none; border-radius: 8px; background: var(--azul); color: #fff; font-weight: 700; cursor: pointer; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid #eee; }
+  th { color: var(--gris); font-weight: 600; }
+  .badge { padding: 3px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: #eff6ff; color: var(--azul-osc); }
+  .btn-detalle { padding: 5px 10px; border: 1px solid var(--azul); border-radius: 6px; background: #fff; color: var(--azul); font-size: 12px; cursor: pointer; }
+
+  #vacio-tabla { color: var(--gris); font-size: 13px; padding: 10px 0; }
+
+  #fondo-modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+  #caja-modal { background: #fff; border-radius: 12px; padding: 20px; max-width: 560px; width: 100%; max-height: 85vh; overflow-y: auto; }
+  #caja-modal h3 { margin-top: 0; color: var(--azul-osc); }
+  #caja-modal dt { font-size: 11.5px; color: var(--gris); margin-top: 8px; }
+  #caja-modal dd { margin: 0; font-size: 14px; }
+  #btn-cerrar-modal { margin-top: 14px; width: 100%; padding: 10px; border: none; border-radius: 8px; background: #e5e7eb; cursor: pointer; }
+
+  .evento-modal { border-top: 1px solid #f0f0f0; padding: 8px 0; font-size: 13px; }
+  .evento-modal .fecha { color: var(--gris); font-size: 12px; }
+  .evento-modal .resultado { font-weight: 700; color: var(--azul-osc); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>GEORECON | Registro de Cartas</h1>
+  <a href="admin.html">Asignaciones</a>
+  <a href="productividad.html">Productividad</a>
+  <a href="supervision.html">Supervision GPS</a>
+  <button id="btn-logout" style="display:none;">Cerrar sesion</button>
+</header>
+
+<div id="pantalla-login">
+  <h2>Iniciar sesion</h2>
+  <div id="login-error"></div>
+  <input id="login-email" type="email" placeholder="Correo" autocomplete="username" />
+  <input id="login-password" type="password" placeholder="Contrasena" autocomplete="current-password" />
+  <button id="btn-login">Entrar</button>
+</div>
+
+<main id="panel">
+
+  <div class="tarjeta">
+    <h2>Filtros</h2>
+    <div class="fila-form">
+      <div>
+        <label>Nombre del grupo calificado</label>
+        <input id="f-nombre" type="text" placeholder="Todos" />
+      </div>
+      <div>
+        <label>Numero de empleado (coordinador)</label>
+        <input id="f-coordinador" type="text" placeholder="Todos" />
+      </div>
+      <div style="flex: 0;">
+        <button class="accion" id="btn-consultar-cartas">Consultar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tarjeta">
+    <h2>Grupos calificados</h2>
+    <div id="vacio-tabla">Dale "Consultar" para ver los grupos calificados.</div>
+    <table id="tabla-cartas" style="display:none;">
+      <thead>
+        <tr>
+          <th>Grupo</th><th>Contacto</th><th>Coordinador</th>
+          <th>Ultimo seguimiento</th><th>Resultado</th><th></th>
+        </tr>
+      </thead>
+      <tbody id="cuerpo-cartas"></tbody>
+    </table>
+  </div>
+
+</main>
+
+<div id="fondo-modal">
+  <div id="caja-modal">
+    <h3 id="titulo-modal">Detalle del grupo</h3>
+    <dl id="detalle-grupo"></dl>
+    <h3>Historial de seguimiento</h3>
+    <div id="historial-modal"></div>
+    <button id="btn-cerrar-modal">Cerrar</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="supabase-config.js"></script>
+<script src="cartas.js?v=1"></script>
+</body>
+</html>

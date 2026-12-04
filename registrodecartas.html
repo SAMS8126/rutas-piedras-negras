@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>GEORECON | Registro de Cartas</title>
+<style>
+  :root { --azul: #004F9F; --azul-osc: #003b78; --verde: #16a34a; --rojo: #dc2626; --gris: #6b7280; --ambar: #b45309; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; min-height: 100%; font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: #f3f4f6; }
+  header { background: var(--azul); color: #fff; padding: 14px 16px; }
+  header h1 { margin: 0; font-size: 17px; }
+  header p { margin: 4px 0 0; font-size: 12px; opacity: .9; }
+
+  #pantalla-numero, #pantalla-lista, #pantalla-detalle, #pantalla-form-grupo { max-width: 480px; margin: 0 auto; }
+  #pantalla-lista, #pantalla-detalle, #pantalla-form-grupo { display: none; }
+
+  .caja { padding: 16px; }
+  input[type=text], input[type=tel], input[type=email], input[type=date], input[type=number],
+  select, textarea {
+    width: 100%; padding: 11px; font-size: 15px; border: 1px solid #d1d5db; border-radius: 10px;
+  }
+  textarea { min-height: 70px; resize: vertical; }
+  #numero-empleado { border: 2px solid var(--azul); text-align: center; font-size: 18px; }
+  .btn { width: 100%; padding: 13px; font-size: 15px; font-weight: 700; border: none; border-radius: 10px; cursor: pointer; margin-top: 8px; }
+  .btn-primario { background: var(--azul); color: #fff; }
+  .btn-verde { background: var(--verde); color: #fff; }
+  .btn-secundario { background: #eef3fb; color: var(--azul); }
+  .btn-chico { width: auto; padding: 8px 12px; font-size: 13px; margin-top: 0; }
+  #numero-error { color: var(--rojo); font-size: 13px; margin-top: 8px; min-height: 16px; text-align: center; }
+
+  .campo { margin-bottom: 12px; }
+  .campo label { display: block; font-size: 12.5px; color: var(--gris); margin-bottom: 4px; font-weight: 600; }
+  .fila-checks label { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 13.5px; }
+  .fila-checks input { width: auto; }
+  .seccion { border-top: 2px solid #e5e7eb; padding-top: 12px; margin-top: 14px; }
+  .seccion h3 { font-size: 13.5px; color: var(--azul-osc); margin: 0 0 8px; }
+
+  .barra { background: var(--azul); color: #fff; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+  .barra button { background: rgba(255,255,255,.15); border: none; color: #fff; padding: 8px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+  .barra .titulo { flex: 1; font-size: 14px; font-weight: 700; }
+
+  #buscador-grupo { margin: 12px 16px 0; }
+  #lista-grupos { padding: 12px 16px 100px; }
+  .fila-grupo { background: #fff; border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08); cursor: pointer; }
+  .fila-grupo .nombre { font-weight: 700; font-size: 14.5px; color: #111; }
+  .fila-grupo .detalle { font-size: 12.5px; color: var(--gris); margin-top: 2px; }
+  #vacio-lista { padding: 20px 16px; text-align: center; color: var(--gris); font-size: 13.5px; }
+  #btn-nuevo-grupo { position: sticky; bottom: 0; margin: 10px 16px; }
+
+  .tarjeta { background: #fff; border-radius: 12px; padding: 16px; margin: 12px 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .tarjeta dt { font-size: 11.5px; color: var(--gris); margin-top: 8px; }
+  .tarjeta dd { margin: 0; font-size: 14px; }
+  .tarjeta dl { margin: 0; }
+
+  .evento { background: #fff; border-radius: 10px; padding: 12px 14px; margin: 0 16px 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .evento .fecha { font-size: 12px; color: var(--gris); }
+  .evento .resultado { font-weight: 700; font-size: 13.5px; color: var(--azul-osc); margin-top: 2px; }
+  .evento .formas { font-size: 12.5px; color: var(--gris); margin-top: 4px; }
+  .evento .obs { font-size: 13px; margin-top: 6px; }
+  #vacio-historial { padding: 10px 16px; color: var(--gris); font-size: 13px; }
+
+  #form-nuevo-seguimiento, #form-grupo { padding: 14px 16px 30px; }
+  #msg-seguimiento, #msg-grupo, #msg-numero { font-size: 13px; margin-top: 10px; min-height: 16px; }
+  #msg-seguimiento.ok, #msg-grupo.ok { color: var(--verde); }
+  #msg-seguimiento.error, #msg-grupo.error { color: var(--rojo); }
+
+  #bloque-modulo-resultado { display: none; }
+  h2.titulo-seccion { font-size: 15px; color: var(--azul-osc); margin: 16px 16px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>&#9993; GEORECON | Registro de Cartas</h1>
+  <p>Seguimiento a grupos calificados (Coordinacion de Membresias)</p>
+</header>
+
+<!-- Pantalla 1: identificarse -->
+<div id="pantalla-numero">
+  <div class="caja">
+    <label for="numero-empleado" style="display:block; margin-bottom:6px; font-size:13.5px; color:#374151;">Tu numero de empleado</label>
+    <input id="numero-empleado" type="text" inputmode="numeric" placeholder="Ej. 12345678" autocomplete="off" />
+    <button class="btn btn-primario" id="btn-entrar">Entrar</button>
+    <div id="numero-error"></div>
+  </div>
+</div>
+
+<!-- Pantalla 2: buscar / listar grupos calificados -->
+<div id="pantalla-lista">
+  <div id="buscador-grupo">
+    <input id="texto-busqueda" type="text" placeholder="Buscar empresa por nombre..." autocomplete="off" />
+  </div>
+  <h2 class="titulo-seccion" id="titulo-lista">Mis grupos calificados</h2>
+  <div id="lista-grupos"></div>
+  <div id="vacio-lista" style="display:none;"></div>
+  <button class="btn btn-verde" id="btn-nuevo-grupo">+ Registrar nuevo grupo calificado</button>
+</div>
+
+<!-- Pantalla 3: alta / edicion de un grupo calificado -->
+<div id="pantalla-form-grupo">
+  <div class="barra">
+    <button id="btn-cerrar-form-grupo">&#8592; Cancelar</button>
+    <div class="titulo" id="titulo-form-grupo">Nuevo grupo calificado</div>
+  </div>
+  <form id="form-grupo">
+    <div class="campo"><label>Nombre comercial del grupo *</label><input type="text" id="g-nombre-comercial" /></div>
+    <div class="campo"><label>Razon social</label><input type="text" id="g-razon-social" /></div>
+    <div class="campo"><label>Domicilio</label><input type="text" id="g-domicilio" /></div>
+    <div class="campo"><label>Telefono</label><input type="tel" id="g-telefono" /></div>
+    <div class="campo"><label>Correo electronico</label><input type="email" id="g-correo" /></div>
+    <div class="campo"><label>Persona que solicito la calificacion</label><input type="text" id="g-persona-contacto" /></div>
+    <div class="campo"><label>Puesto de esa persona</label><input type="text" id="g-puesto-contacto" /></div>
+    <div class="campo"><label>Presidente y/o dueno</label><input type="text" id="g-presidente-dueno" /></div>
+    <div class="campo"><label>Gerente o encargado de compras</label><input type="text" id="g-gerente-compras" /></div>
+    <div class="campo"><label>Numero aproximado de integrantes/empleados</label><input type="number" id="g-numero-integrantes" min="0" /></div>
+
+    <div class="seccion">
+      <h3>Membresia de negocio</h3>
+      <div class="campo">
+        <label>&#191;Ya cuenta con membresia de negocio?</label>
+        <div class="fila-checks">
+          <label><input type="radio" name="g-tiene-membresia" value="SI" /> Si</label>
+          <label><input type="radio" name="g-tiene-membresia" value="NO" /> No</label>
+        </div>
+      </div>
+      <div class="campo" id="bloque-g-numero-membresia" style="display:none;">
+        <label>Numero de membresia</label>
+        <input type="text" id="g-numero-membresia" />
+      </div>
+      <div class="campo">
+        <label>&#191;Es actualmente proveedor de Walmart?</label>
+        <div class="fila-checks">
+          <label><input type="radio" name="g-proveedor-walmart" value="SI" /> Si</label>
+          <label><input type="radio" name="g-proveedor-walmart" value="NO" /> No</label>
+        </div>
+      </div>
+    </div>
+
+    <button type="button" class="btn btn-verde" id="btn-guardar-grupo">Guardar grupo calificado</button>
+    <div id="msg-grupo"></div>
+  </form>
+</div>
+
+<!-- Pantalla 4: detalle del grupo + historial + nuevo seguimiento -->
+<div id="pantalla-detalle">
+  <div class="barra">
+    <button id="btn-cerrar-detalle">&#8592; Volver</button>
+    <div class="titulo" id="titulo-detalle">Grupo calificado</div>
+    <button id="btn-editar-grupo">Editar</button>
+  </div>
+
+  <div class="tarjeta">
+    <dl id="info-grupo"></dl>
+  </div>
+
+  <h2 class="titulo-seccion">Historial de seguimiento</h2>
+  <div id="historial-grupo"></div>
+  <div id="vacio-historial" style="display:none;">Todavia no hay seguimiento registrado para este grupo.</div>
+
+  <h2 class="titulo-seccion">Agregar nuevo seguimiento</h2>
+  <form id="form-nuevo-seguimiento">
+    <div class="campo">
+      <label>&#191;Que se hizo? (marca todas las que apliquen)</label>
+      <div class="fila-checks">
+        <label><input type="checkbox" value="ENTREGA_CARTA" /> Entrega de carta de afiliacion</label>
+        <label><input type="checkbox" value="VISITA_PRESENCIAL" /> Visita presencial</label>
+        <label><input type="checkbox" value="CORREO_ELECTRONICO" /> Correo electronico</label>
+        <label><input type="checkbox" value="TELEFONO_FAX" /> Telefono / Fax</label>
+        <label><input type="checkbox" value="POSTERS_ROTULOS" /> Posters y rotulos</label>
+        <label><input type="checkbox" value="INSERTO_RECIBO_NOMINA" /> Inserto en recibo de nomina</label>
+        <label><input type="checkbox" value="MEMO_AVISO" /> Memo, anuncio o aviso</label>
+        <label><input type="checkbox" value="OPEN_HOUSE_TOUR" /> Open house / Tour</label>
+      </div>
+    </div>
+
+    <div class="campo">
+      <label>Resultado</label>
+      <select id="s-resultado">
+        <option value="">Elige una opcion</option>
+        <option value="PENDIENTE">Pendiente</option>
+        <option value="CARTA_ENTREGADA">Carta entregada</option>
+        <option value="EN_SEGUIMIENTO">En seguimiento</option>
+        <option value="INTERESADO">Interesado</option>
+        <option value="NO_INTERESADO">No interesado</option>
+        <option value="MODULO_PROGRAMADO">Modulo programado</option>
+        <option value="MODULO_REALIZADO">Modulo realizado</option>
+        <option value="SIN_RESPUESTA">Sin respuesta</option>
+      </select>
+    </div>
+
+    <div class="campo">
+      <label>Observaciones</label>
+      <textarea id="s-observaciones"></textarea>
+    </div>
+
+    <div class="campo">
+      <label>Proxima fecha de seguimiento (opcional)</label>
+      <input type="date" id="s-proxima-fecha" />
+    </div>
+
+    <div id="bloque-modulo-resultado" class="seccion">
+      <h3>Resultado del modulo</h3>
+      <div class="campo"><label>Asociado que trabajo el modulo</label><input type="text" id="s-modulo-asociado" /></div>
+      <div class="campo"><label>Horario del modulo</label><input type="text" id="s-modulo-horario" placeholder="Ej. 10:00 a 14:00" /></div>
+      <div class="campo"><label>Resultado total ($)</label><input type="number" id="s-modulo-monto" min="0" step="0.01" /></div>
+      <div class="campo"><label>Numero de membresias vendidas</label><input type="number" id="s-modulo-membresias" min="0" /></div>
+    </div>
+
+    <button type="button" class="btn btn-verde" id="btn-guardar-seguimiento">Guardar seguimiento</button>
+    <div id="msg-seguimiento"></div>
+  </form>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="supabase-config.js"></script>
+<script src="registrodecartas.js?v=1"></script>
+</body>
+</html>
