@@ -188,6 +188,7 @@ function mostrarDetalleGrupo(grupoId) {
   html += campoDetalle("Presidente/Dueno", grupo.presidente_dueno);
   html += campoDetalle("Gerente de compras", grupo.gerente_compras);
   html += campoDetalle("Integrantes aprox.", grupo.numero_integrantes);
+  html += campoDetalle("Empleados potenciales (techo de saturacion)", grupo.numero_empleados_potenciales);
   html += campoDetalle("Membresia de negocio", grupo.tiene_membresia_negocio ? ("Si" + (grupo.numero_membresia_negocio ? " (" + grupo.numero_membresia_negocio + ")" : "")) : "No");
   html += campoDetalle("Proveedor de Walmart", grupo.es_proveedor_walmart ? "Si" : "No");
   html += campoDetalle("Coordinador(a)", grupo.empleados ? grupo.empleados.nombre_completo : grupo.numero_empleado_coordinador);

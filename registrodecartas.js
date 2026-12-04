@@ -144,6 +144,7 @@ function abrirFormGrupo(grupo) {
     $("#g-presidente-dueno").value = grupo.presidente_dueno || "";
     $("#g-gerente-compras").value = grupo.gerente_compras || "";
     $("#g-numero-integrantes").value = grupo.numero_integrantes || "";
+    $("#g-numero-empleados-potenciales").value = grupo.numero_empleados_potenciales || "";
     $("#g-numero-membresia").value = grupo.numero_membresia_negocio || "";
 
     marcarRadio("g-tiene-membresia", grupo.tiene_membresia_negocio ? "SI" : "NO");
@@ -193,6 +194,7 @@ $("#btn-guardar-grupo").addEventListener("click", async () => {
     p_presidente_dueno: $("#g-presidente-dueno").value.trim() || null,
     p_gerente_compras: $("#g-gerente-compras").value.trim() || null,
     p_numero_integrantes: $("#g-numero-integrantes").value ? parseInt($("#g-numero-integrantes").value, 10) : null,
+    p_numero_empleados_potenciales: $("#g-numero-empleados-potenciales").value ? parseInt($("#g-numero-empleados-potenciales").value, 10) : null,
     p_tiene_membresia_negocio: valorRadio("g-tiene-membresia") === "SI",
     p_numero_membresia_negocio: $("#g-numero-membresia").value.trim() || null,
     p_es_proveedor_walmart: valorRadio("g-proveedor-walmart") === "SI",
@@ -258,6 +260,7 @@ function pintarInfoGrupo(grupo) {
   html += campoInfo("Presidente/Dueno", grupo.presidente_dueno);
   html += campoInfo("Gerente de compras", grupo.gerente_compras);
   html += campoInfo("Integrantes aprox.", grupo.numero_integrantes);
+  html += campoInfo("Empleados potenciales (techo de saturacion)", grupo.numero_empleados_potenciales);
   html += campoInfo("Membresia de negocio", grupo.tiene_membresia_negocio ? ("Si" + (grupo.numero_membresia_negocio ? " (" + grupo.numero_membresia_negocio + ")" : "")) : "No");
   html += campoInfo("Proveedor de Walmart", grupo.es_proveedor_walmart ? "Si" : "No");
   $("#info-grupo").innerHTML = html;
