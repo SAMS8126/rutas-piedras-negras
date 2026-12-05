@@ -1,0 +1,13 @@
+# Cachés de Python (generadas al correr los scripts de simulacion/)
+__pycache__/
+*.pyc
+
+# Archivos temporales de Word/Office (se crean al tener un .docx abierto)
+~$*.docx
+~$*.doc
+~$*.xlsx
+
+# Entorno local
+.venv/
+node_modules/
+.env
