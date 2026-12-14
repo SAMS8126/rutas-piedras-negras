@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GEORECON | Incentivos</title>
+<style>
+  :root { --azul: #004F9F; --azul-osc: #003b78; --verde: #16a34a; --rojo: #dc2626; --gris: #6b7280; --ambar: #b45309; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: #f3f4f6; }
+  header { background: var(--azul); color: #fff; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 16px; }
+  header a { color: #fff; font-size: 13px; opacity: .9; }
+  #btn-logout { background: rgba(255,255,255,.15); border: none; color: #fff; padding: 8px 12px; border-radius: 8px; cursor: pointer; }
+
+  #pantalla-login { max-width: 360px; margin: 60px auto; background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 1px 6px rgba(0,0,0,.1); }
+  #pantalla-login h2 { margin-top: 0; font-size: 18px; }
+  #pantalla-login input { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; }
+  #pantalla-login button { width: 100%; padding: 11px; border: none; border-radius: 8px; background: var(--azul); color: #fff; font-weight: 700; cursor: pointer; }
+  #login-error { color: var(--rojo); font-size: 13px; min-height: 18px; margin-bottom: 8px; }
+
+  main { max-width: 1000px; margin: 0 auto; padding: 18px; display: none; }
+  .tarjeta { background: #fff; border-radius: 12px; padding: 18px; margin-bottom: 18px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .tarjeta h2 { margin-top: 0; font-size: 15px; color: var(--azul-osc); }
+  label { display: block; font-size: 12px; color: var(--gris); margin-bottom: 4px; }
+  input, select { padding: 9px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; }
+  button.accion { padding: 10px 16px; border: none; border-radius: 8px; background: var(--azul); color: #fff; font-weight: 700; cursor: pointer; }
+
+  .fila-objetivo { border: 1px solid #f0f0f0; border-radius: 10px; padding: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .fila-objetivo.alerta { background: #fef2f2; border-color: #fecaca; }
+  .fila-objetivo .info div { font-size: 13px; margin-bottom: 3px; }
+  .fila-objetivo .info b { color: #111; }
+  .fila-objetivo .botones { display: flex; gap: 8px; }
+  .fila-objetivo button { border: none; border-radius: 8px; padding: 8px 12px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .btn-aprobar { background: #ecfdf5; color: var(--verde); }
+  .btn-rechazar { background: #fef2f2; color: var(--rojo); }
+  #vacio-objetivos { color: var(--gris); font-size: 13px; }
+
+  .fila-form { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 10px; }
+  .fila-form > div { flex: 1; min-width: 150px; }
+
+  #resumen-grupal-admin { display: flex; gap: 16px; flex-wrap: wrap; margin: 12px 0; }
+  .pastilla-grupal { background: #eef3fb; color: var(--azul-osc); border-radius: 10px; padding: 10px 14px; font-size: 13.5px; font-weight: 700; }
+  #btn-autorizar-grupal.autorizado { background: var(--verde); }
+  #btn-autorizar-grupal { padding: 10px 16px; border: none; border-radius: 8px; color: #fff; background: var(--gris); font-weight: 700; cursor: pointer; }
+
+  #mensaje-manual { font-size: 13px; margin-top: 8px; min-height: 16px; }
+  #mensaje-manual.ok { color: var(--verde); }
+  #mensaje-manual.error { color: var(--rojo); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>GEORECON | Incentivos semanales</h1>
+  <a href="admin.html">Asignaciones</a>
+  <a href="supervision.html">Supervision</a>
+  <a href="productividad.html">Productividad</a>
+  <button id="btn-logout" style="display:none;">Cerrar sesion</button>
+</header>
+
+<div id="pantalla-login">
+  <h2>Iniciar sesion</h2>
+  <div id="login-error"></div>
+  <input id="login-email" type="email" placeholder="Correo" autocomplete="username" />
+  <input id="login-password" type="password" placeholder="Contrasena" autocomplete="current-password" />
+  <button id="btn-login">Entrar</button>
+</div>
+
+<main id="panel">
+
+  <div class="tarjeta">
+    <h2>Objetivos personales pendientes de revisar</h2>
+    <div id="vacio-objetivos">Cargando...</div>
+    <div id="lista-objetivos"></div>
+  </div>
+
+  <div class="tarjeta">
+    <h2>Meta grupal de la semana en curso</h2>
+    <div class="fila-form">
+      <div>
+        <label>Meta grupal (membresias Club + Plus)</label>
+        <input id="meta-grupal-input" type="number" min="1" placeholder="Ej. 400" />
+      </div>
+      <div style="flex: 0;">
+        <button class="accion" id="btn-guardar-meta">Guardar meta</button>
+      </div>
+    </div>
+    <div id="resumen-grupal-admin"></div>
+    <button id="btn-autorizar-grupal">Autorizar bono grupal esta semana</button>
+    <div id="mensaje-meta" style="font-size:13px; margin-top:8px; min-height:16px;"></div>
+  </div>
+
+  <div class="tarjeta">
+    <h2>Captura manual de objetivo (fuera de la ventana de autoservicio)</h2>
+    <p style="font-size:12.5px; color:var(--gris); margin-top:-6px;">Usa esto cuando un asociado no alcanzo a capturar su objetivo y lo resuelve en persona con su subgerente. Queda APROBADO de inmediato.</p>
+    <div class="fila-form">
+      <div>
+        <label>Numero de empleado</label>
+        <input id="manual-numero" type="text" placeholder="Ej. 12458" />
+      </div>
+      <div>
+        <label>Objetivo (membresias)</label>
+        <input id="manual-objetivo" type="number" min="1" placeholder="Ej. 25" />
+      </div>
+      <div style="flex: 0;">
+        <button class="accion" id="btn-guardar-manual">Guardar y aprobar</button>
+      </div>
+    </div>
+    <div id="mensaje-manual"></div>
+  </div>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="supabase-config.js"></script>
+<script src="incentivos.js?v=1"></script>
+</body>
+</html>

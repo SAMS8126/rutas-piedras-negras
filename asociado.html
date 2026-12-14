@@ -10,8 +10,8 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; height: 100%; font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
 
-  #pantalla-numero, #pantalla-lista, #pantalla-vacio { position: absolute; inset: 0; background: #fff; display: flex; flex-direction: column; }
-  #pantalla-lista, #pantalla-vacio { display: none; }
+  #pantalla-numero, #pantalla-lista, #pantalla-vacio, #pantalla-objetivo, #pantalla-bloqueado { position: absolute; inset: 0; background: #fff; display: flex; flex-direction: column; }
+  #pantalla-lista, #pantalla-vacio, #pantalla-objetivo, #pantalla-bloqueado { display: none; }
   #pantalla-mapa { position: absolute; inset: 0; display: none; flex-direction: column; }
 
   header { background: var(--azul); color: #fff; padding: 14px 16px; }
@@ -88,6 +88,17 @@
   .botones-modal button { flex: 1; padding: 11px; font-size: 14px; font-weight: 700; border: none; border-radius: 10px; cursor: pointer; }
   #btn-cancelar-finalizar { background: #eef3fb; color: var(--azul); }
   #btn-confirmar-finalizar { background: var(--rojo); color: #fff; }
+  #objetivo-input { width: 100%; padding: 14px; font-size: 18px; border: 2px solid var(--azul); border-radius: 10px; text-align: center; }
+  #btn-guardar-objetivo { margin-top: 10px; width: 100%; padding: 13px; font-size: 15px; font-weight: 700; border: none; border-radius: 10px; background: var(--azul); color: #fff; }
+  #objetivo-error { color: var(--rojo); font-size: 13px; margin-top: 8px; min-height: 16px; text-align: center; }
+
+  #resumen-incentivo { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 10px 12px; font-size: 13.5px; color: #065f46; font-weight: 700; margin-bottom: 10px; }
+  #banner-incentivo { display: none; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--azul-osc); margin-bottom: 10px; position: relative; }
+  #banner-incentivo button { position: absolute; top: 6px; right: 8px; background: none; border: none; font-size: 14px; color: var(--gris); cursor: pointer; }
+  #btn-ver-incentivo, #btn-ver-grupal { width: 100%; padding: 11px; font-size: 14px; font-weight: 700; border: none; border-radius: 10px; background: #eef3fb; color: var(--azul); margin-top: 8px; cursor: pointer; }
+  #incentivo-resumen div, #grupal-resumen div { margin-bottom: 6px; font-size: 13.5px; }
+  #incentivo-desglose table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12.5px; }
+  #incentivo-desglose th, #incentivo-desglose td { text-align: left; padding: 5px 4px; border-bottom: 1px solid #eee; }
 </style>
 </head>
 <body>
@@ -124,6 +135,29 @@
   </div>
 </div>
 
+<div id="pantalla-objetivo">
+  <header>
+    <h1>Tu objetivo de la semana</h1>
+    <p>Cuantas membresias (Club + Plus juntas) quieres vender esta semana?</p>
+  </header>
+  <div class="caja">
+    <input id="objetivo-input" type="number" inputmode="numeric" min="1" placeholder="Ej. 25" />
+    <button id="btn-guardar-objetivo">Guardar mi objetivo</button>
+    <div id="objetivo-error"></div>
+  </div>
+</div>
+
+<div id="pantalla-bloqueado">
+  <header>
+    <h1>GEORECON Piedras Negras</h1>
+  </header>
+  <div class="caja">
+    <div class="icono">&#128274;</div>
+    <p id="texto-bloqueado">No tienes un objetivo personal autorizado para esta semana. Acercate con tu subgerente para capturarlo.</p>
+    <button id="btn-otro-numero-3">Intentar con otro numero</button>
+  </div>
+</div>
+
 <div id="pantalla-mapa">
   <div id="barra-mapa">
     <button id="btn-volver">&#8592; Buscar otra</button>
@@ -131,6 +165,8 @@
   </div>
   <div id="mapa"></div>
   <div id="panel-info">
+    <div id="banner-incentivo"></div>
+    <div id="resumen-incentivo"></div>
     <div id="caja-acceso"></div>
     <div id="stats-ruta"></div>
     <button id="btn-ubicacion">Activar mi ubicacion en vivo</button>
@@ -138,6 +174,8 @@
     <button id="btn-reportar">Reportar mi ubicacion</button>
     <div id="msg-reporte"></div>
     <button id="btn-registrar-visita">Registrar visita</button>
+    <button id="btn-ver-incentivo" type="button">Ver mi incentivo acumulado</button>
+    <button id="btn-ver-grupal" type="button">Ver acumulado grupal</button>
     <div id="texto-pasos"></div>
     <button id="btn-finalizar-ruta">Ruta finalizada</button>
     <div id="badge-finalizada"></div>
@@ -156,6 +194,28 @@
     <div class="botones-modal">
       <button type="button" id="btn-cancelar-finalizar">Cancelar</button>
       <button type="button" id="btn-confirmar-finalizar">Si, finalizar</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-incentivo" class="modal-overlay">
+  <div class="modal-caja">
+    <h3>Tu incentivo de esta semana</h3>
+    <div id="incentivo-resumen"></div>
+    <button type="button" id="btn-ver-desglose">Ver desglose por dia</button>
+    <div id="incentivo-desglose" style="display:none;"></div>
+    <div class="botones-modal">
+      <button type="button" id="btn-cerrar-incentivo">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-grupal" class="modal-overlay">
+  <div class="modal-caja">
+    <h3>Acumulado grupal de la semana</h3>
+    <div id="grupal-resumen"></div>
+    <div class="botones-modal">
+      <button type="button" id="btn-cerrar-grupal">Cerrar</button>
     </div>
   </div>
 </div>
@@ -246,7 +306,12 @@
     </div>
 
     <div id="bloque-membresia" class="campo-visita" style="display:none;">
-      <label>Numero de membresia (principal)</label>
+      <label>Tipo de membresia (principal)</label>
+      <div class="opciones-radio">
+        <label><input type="radio" name="tipo_membresia" value="CLUB" /> Club</label>
+        <label><input type="radio" name="tipo_membresia" value="PLUS" /> Plus</label>
+      </div>
+      <label style="margin-top:8px;">Numero de membresia (principal)</label>
       <div style="display:flex; align-items:center; gap:6px;">
         <span style="font-weight:700; color:var(--azul-osc);">6902</span>
         <input type="text" id="membresia-prefijo" maxlength="2" inputmode="numeric" placeholder="43" style="width:54px; text-align:center;" />
@@ -279,6 +344,13 @@
 
     <div id="bloque-membresia-complementaria" class="seccion-visita" style="display:none;">
       <h3>Membresia complementaria (opcional -- solo si se entrego una)</h3>
+      <div class="campo-visita">
+        <label>Tipo de membresia (complementaria)</label>
+        <div class="opciones-radio">
+          <label><input type="radio" name="tipo_membresia_complementaria" value="CLUB" /> Club</label>
+          <label><input type="radio" name="tipo_membresia_complementaria" value="PLUS" /> Plus</label>
+        </div>
+      </div>
       <div class="campo-visita">
         <label>Numero de membresia (complementaria)</label>
         <div style="display:flex; align-items:center; gap:6px;">
@@ -367,8 +439,9 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-config.js"></script>
-<script src="asociado.js?v=4"></script>
-<script src="visita.js?v=8"></script>
+<script src="asociado.js?v=5"></script>
+<script src="visita.js?v=9"></script>
 <script src="finalizar.js?v=1"></script>
+<script src="incentivo.js?v=1"></script>
 </body>
 </html>

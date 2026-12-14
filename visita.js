@@ -296,6 +296,11 @@ $("#btn-guardar-visita").addEventListener("click", () => {
     return;
   }
   if ((estatus === "V" || estatus === "SS")) {
+    if (!valorRadio("tipo_membresia")) {
+      msg.className = "error";
+      msg.textContent = "Elige el tipo de membresia (Club o Plus).";
+      return;
+    }
     const prefijo = parseInt($("#membresia-prefijo").value.trim(), 10);
     const consecutivo = $("#membresia-consecutivo").value.trim();
     if (!prefijo || prefijo < 40 || prefijo > 49 || consecutivo.length !== 8) {
@@ -311,6 +316,11 @@ $("#btn-guardar-visita").addEventListener("click", () => {
       if (!prefijo2 || prefijo2 < 40 || prefijo2 > 49 || consecutivo2.length !== 8) {
         msg.className = "error";
         msg.textContent = "La membresia complementaria es opcional, pero si la empiezas a llenar debe quedar completa: codigo de 40 a 49 y 8 digitos de consecutivo.";
+        return;
+      }
+      if (!valorRadio("tipo_membresia_complementaria")) {
+        msg.className = "error";
+        msg.textContent = "Elige el tipo de la membresia complementaria (Club o Plus).";
         return;
       }
     }
@@ -406,6 +416,8 @@ async function guardarVisita(lat, lon, precision) {
     p_foto_ine2_reverso_url: fotoIne2ReversoUrl,
     p_ine_manual: $("#ine-sin-fisico").checked ? ($("#ine-manual").value || null) : null,
     p_ine2_manual: $("#ine2-sin-fisico").checked ? ($("#ine2-manual").value || null) : null,
+    p_tipo_membresia: valorRadio("tipo_membresia"),
+    p_tipo_membresia_complementaria: valorRadio("tipo_membresia_complementaria"),
   };
 
   const { error } = await sb.rpc("registrar_visita_campo", payload);
@@ -426,6 +438,7 @@ async function guardarVisita(lat, lon, precision) {
 
   msg.className = "ok";
   msg.textContent = "Visita guardada correctamente.";
+  if (typeof actualizarIncentivoAcumulado === "function") actualizarIncentivoAcumulado();
   setTimeout(async () => {
     resetearFormularioVisita();
     $("#visita-colonia").value = coloniaActual || "";

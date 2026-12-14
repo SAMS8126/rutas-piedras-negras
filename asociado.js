@@ -10,6 +10,8 @@ const pantallaNumero = $("#pantalla-numero");
 const pantallaLista = $("#pantalla-lista");
 const pantallaVacio = $("#pantalla-vacio");
 const pantallaMapa = $("#pantalla-mapa");
+const pantallaObjetivo = $("#pantalla-objetivo");
+const pantallaBloqueado = $("#pantalla-bloqueado");
 
 let mapa = null;
 let asignacionActualId = null;
@@ -24,6 +26,8 @@ function ocultarTodasLasPantallas() {
   pantallaLista.style.display = "none";
   pantallaVacio.style.display = "none";
   pantallaMapa.style.display = "none";
+  pantallaObjetivo.style.display = "none";
+  pantallaBloqueado.style.display = "none";
 }
 
 function fechaHoyISO() {
@@ -61,6 +65,18 @@ async function buscarMisRutas() {
   }
 
   numeroEmpleadoActual = numero;
+
+  // Antes de mostrarle su ruta, nos aseguramos de que tenga resuelto su
+  // objetivo personal de la semana (ver incentivo.js) -- si no, esa funcion
+  // se encarga de mostrar la pantalla que corresponda y detiene el flujo.
+  const puedeContinuar = await verificarObjetivoYContinuar(numero);
+  if (!puedeContinuar) return;
+
+  await continuarBusquedaRutas(numero);
+}
+
+async function continuarBusquedaRutas(numero) {
+  const errorBox = $("#numero-error");
 
   const { data, error } = await sb
     .from("asignaciones_diarias")
@@ -113,6 +129,7 @@ function mostrarListaDeRutas(asignaciones) {
 
 $("#btn-otro-numero").addEventListener("click", volverABuscarNumero);
 $("#btn-otro-numero-2").addEventListener("click", volverABuscarNumero);
+$("#btn-otro-numero-3").addEventListener("click", volverABuscarNumero);
 $("#btn-volver").addEventListener("click", volverABuscarNumero);
 
 // ---------------------------------------------------------------------
@@ -136,6 +153,8 @@ async function abrirRuta(asignacion) {
     $("#msg-reporte").textContent = "";
     $("#msg-reporte").className = "";
     dibujarRuta(detalle);
+    actualizarIncentivoAcumulado();
+    mostrarBannerMotivacional();
     if (asignacion.finalizada) {
       marcarRutaComoFinalizadaEnUI();
     } else {
