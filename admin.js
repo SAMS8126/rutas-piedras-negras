@@ -102,7 +102,147 @@ $("#btn-guardar-empleado").addEventListener("click", async () => {
 });
 
 // ---------------------------------------------------------------------
-// 2) Catalogo de rutas (datalist para el formulario de asignacion)
+// 2) Carga masiva de empleados desde CSV
+// ---------------------------------------------------------------------
+let filasCargaMasiva = []; // filas ya validadas, listas para subir
+
+// Excel en espanol-Mexico suele exportar CSV con ";" en vez de "," (porque
+// usa la coma como separador decimal). Detectamos cual se uso mas.
+function detectarDelimitadorCsv(texto) {
+  const primeraLinea = texto.split(/\r?\n/)[0] || "";
+  const comas = (primeraLinea.match(/,/g) || []).length;
+  const puntoYComa = (primeraLinea.match(/;/g) || []).length;
+  return puntoYComa > comas ? ";" : ",";
+}
+
+// Parser sencillo que entiende comillas dobles (para nombres con comas).
+function parsearLineaCsv(linea, delimitador) {
+  const campos = [];
+  let actual = "";
+  let dentroComillas = false;
+  for (let i = 0; i < linea.length; i++) {
+    const c = linea[i];
+    if (c === '"') {
+      dentroComillas = !dentroComillas;
+    } else if (c === delimitador && !dentroComillas) {
+      campos.push(actual.trim());
+      actual = "";
+    } else {
+      actual += c;
+    }
+  }
+  campos.push(actual.trim());
+  return campos;
+}
+
+function pareceEncabezado(primeraFila) {
+  const numero = (primeraFila[0] || "").replace(/\s/g, "");
+  return numero !== "" && !/^\d+$/.test(numero);
+}
+
+$("#archivo-carga-masiva").addEventListener("change", (evento) => {
+  const archivo = evento.target.files[0];
+  const msg = $("#msg-carga-masiva");
+  msg.className = "mensaje";
+  msg.textContent = "";
+  $("#tabla-carga-masiva").style.display = "none";
+  $("#btn-confirmar-carga").style.display = "none";
+  filasCargaMasiva = [];
+  if (!archivo) return;
+
+  const lector = new FileReader();
+  lector.onload = () => {
+    const texto = String(lector.result || "");
+    const delimitador = detectarDelimitadorCsv(texto);
+    const lineas = texto.split(/\r?\n/).filter((l) => l.trim() !== "");
+
+    if (lineas.length === 0) {
+      msg.className = "mensaje error";
+      msg.textContent = "El archivo esta vacio.";
+      return;
+    }
+
+    let inicio = 0;
+    if (pareceEncabezado(parsearLineaCsv(lineas[0], delimitador))) inicio = 1;
+
+    const validas = [];
+    const errores = [];
+    for (let i = inicio; i < lineas.length; i++) {
+      const cols = parsearLineaCsv(lineas[i], delimitador);
+      const numero = (cols[0] || "").trim();
+      const nombre = (cols[1] || "").trim();
+      const puesto = (cols[2] || "").trim();
+      if (!numero || !nombre) {
+        errores.push(`Linea ${i + 1}: falta numero de empleado o nombre, se omite.`);
+        continue;
+      }
+      validas.push({ numero_empleado: numero, nombre_completo: nombre, puesto: puesto || null });
+    }
+
+    filasCargaMasiva = validas;
+    mostrarPreviewCargaMasiva(validas, errores);
+  };
+  lector.readAsText(archivo, "UTF-8");
+});
+
+function mostrarPreviewCargaMasiva(validas, errores) {
+  const msg = $("#msg-carga-masiva");
+  const cuerpo = $("#cuerpo-carga-masiva");
+  cuerpo.innerHTML = "";
+
+  const limite = 50;
+  validas.slice(0, limite).forEach((fila) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${fila.numero_empleado}</td><td>${fila.nombre_completo}</td><td>${fila.puesto || "-"}</td>`;
+    cuerpo.appendChild(tr);
+  });
+  if (validas.length > limite) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td colspan="3" style="color:var(--gris);">... y ${validas.length - limite} mas</td>`;
+    cuerpo.appendChild(tr);
+  }
+
+  $("#tabla-carga-masiva").style.display = validas.length ? "table" : "none";
+
+  let texto = `${validas.length} empleado(s) listos para cargar.`;
+  if (errores.length) texto += ` ${errores.length} linea(s) con error (se omitiran): ` + errores.slice(0, 5).join(" ");
+  msg.className = errores.length ? "mensaje error" : "mensaje ok";
+  msg.textContent = texto;
+
+  $("#btn-confirmar-carga").style.display = validas.length ? "inline-block" : "none";
+}
+
+$("#btn-confirmar-carga").addEventListener("click", async () => {
+  const msg = $("#msg-carga-masiva");
+  const boton = $("#btn-confirmar-carga");
+  if (!filasCargaMasiva.length) return;
+
+  boton.disabled = true;
+  msg.className = "mensaje";
+  msg.textContent = "Cargando...";
+
+  const { error } = await sb
+    .from("empleados")
+    .upsert(filasCargaMasiva, { onConflict: "numero_empleado" });
+
+  boton.disabled = false;
+
+  if (error) {
+    msg.className = "mensaje error";
+    msg.textContent = "No se pudo cargar: " + error.message;
+    return;
+  }
+
+  msg.className = "mensaje ok";
+  msg.textContent = `${filasCargaMasiva.length} empleado(s) cargados/actualizados correctamente.`;
+  filasCargaMasiva = [];
+  $("#tabla-carga-masiva").style.display = "none";
+  $("#btn-confirmar-carga").style.display = "none";
+  $("#archivo-carga-masiva").value = "";
+});
+
+// ---------------------------------------------------------------------
+// 3) Catalogo de rutas (datalist para el formulario de asignacion)
 // ---------------------------------------------------------------------
 async function cargarRutasEnDatalist() {
   const { data, error } = await sb

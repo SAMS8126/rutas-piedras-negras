@@ -80,7 +80,23 @@
   </div>
 
   <div class="tarjeta">
-    <h2>2. Asignar ruta a un empleado</h2>
+    <h2>2. Carga masiva de empleados (CSV)</h2>
+    <p style="font-size:13px; color:var(--gris); margin-top:-6px;">
+      Sube un archivo <strong>.csv</strong> con 3 columnas: numero de empleado, nombre completo y puesto
+      (en ese orden; el puesto puede ir vacio). Si lo exportas de Excel, usa "Guardar como" -&gt; CSV.
+      Si un numero de empleado ya existe, se actualiza; si no, se crea nuevo.
+    </p>
+    <input type="file" id="archivo-carga-masiva" accept=".csv,text/csv" />
+    <div class="mensaje" id="msg-carga-masiva"></div>
+    <table id="tabla-carga-masiva" style="display:none;">
+      <thead><tr><th>Numero</th><th>Nombre</th><th>Puesto</th></tr></thead>
+      <tbody id="cuerpo-carga-masiva"></tbody>
+    </table>
+    <button class="accion" id="btn-confirmar-carga" style="display:none; margin-top:10px;">Confirmar carga</button>
+  </div>
+
+  <div class="tarjeta">
+    <h2>3. Asignar ruta a un empleado</h2>
     <div class="fila-form">
       <div>
         <label>Fecha</label>
@@ -101,7 +117,7 @@
   </div>
 
   <div class="tarjeta">
-    <h2>3. Asignaciones por fecha (e historial)</h2>
+    <h2>4. Asignaciones por fecha (e historial)</h2>
     <div class="fila-form">
       <div>
         <label>Consultar fecha</label>
@@ -124,6 +140,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-config.js"></script>
-<script src="admin.js?v=2"></script>
+<script src="admin.js?v=3"></script>
 </body>
 </html>
