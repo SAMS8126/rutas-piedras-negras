@@ -52,7 +52,10 @@
   .fila-notif { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 10px; border-radius: 8px; margin-bottom: 8px; background: #f9fafb; }
   .fila-notif.alerta { background: #fef2f2; }
   .fila-notif .comentario { font-size: 12.5px; color: #444; margin-top: 4px; font-style: italic; }
-  .fila-notif button { background: #eef3fb; color: var(--azul); border: none; border-radius: 8px; padding: 7px 10px; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+  .botones-notif { display: flex; flex-direction: column; gap: 6px; }
+  .botones-notif button { border: none; border-radius: 8px; padding: 7px 10px; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+  .botones-notif .btn-visto { background: #eef3fb; color: var(--azul); }
+  .botones-notif .btn-reabrir { background: #fffbeb; color: var(--ambar); }
 </style>
 </head>
 <body>
@@ -134,6 +137,6 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-config.js"></script>
-<script src="supervision.js?v=3"></script>
+<script src="supervision.js?v=4"></script>
 </body>
 </html>

@@ -400,15 +400,38 @@ async function cargarNotificacionesFinalizadas() {
         <div style="font-size:12.5px; color:var(--gris);">Finalizo: ${hora} -- ${visitas} de ${META_VISITAS_DIARIAS_SUP} visitas${debajoDeMeta ? " \u26A0\uFE0F" : ""}</div>
         ${f.comentario_finalizacion ? `<div class="comentario">"${f.comentario_finalizacion}"</div>` : ""}
       </div>
-      <button type="button">Marcar visto</button>
+      <div class="botones-notif">
+        <button type="button" class="btn-reabrir">Reabrir ruta</button>
+        <button type="button" class="btn-visto">Marcar visto</button>
+      </div>
     `;
-    fila.querySelector("button").addEventListener("click", () => marcarNotificacionVista(f.id));
+    fila.querySelector(".btn-visto").addEventListener("click", () => marcarNotificacionVista(f.id));
+    fila.querySelector(".btn-reabrir").addEventListener("click", () => reabrirRuta(f.id, nombre));
     contenedor.appendChild(fila);
   });
 }
 
 async function marcarNotificacionVista(asignacionId) {
   await sb.from("asignaciones_diarias").update({ notificacion_vista: true }).eq("id", asignacionId);
+  cargarNotificacionesFinalizadas();
+}
+
+// Reabre la ruta el MISMO dia (por si el asociado finalizo por error) --
+// solo quita la marca de "finalizada"; si la vuelve a finalizar mas tarde,
+// finalizar_ruta() ya recalcula finalizada_en/comentario/visitas desde cero.
+async function reabrirRuta(asignacionId, nombre) {
+  const confirmado = confirm(`¿Reabrir la ruta de ${nombre} para que pueda seguir reportando/registrando visitas hoy?`);
+  if (!confirmado) return;
+
+  const { error } = await sb
+    .from("asignaciones_diarias")
+    .update({ finalizada: false, notificacion_vista: true })
+    .eq("id", asignacionId);
+
+  if (error) {
+    alert("No se pudo reabrir la ruta: " + error.message);
+    return;
+  }
   cargarNotificacionesFinalizadas();
 }
 
