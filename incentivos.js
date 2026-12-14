@@ -63,7 +63,9 @@ $("#btn-login").addEventListener("click", async () => {
   }
   const { error } = await sb.auth.signInWithPassword({ email, password });
   if (error) {
-    loginError.textContent = "Correo o contrasena incorrectos.";
+    loginError.textContent = error.message.toLowerCase().includes("fetch")
+      ? "No se pudo conectar con el servidor. Revisa tu conexion e intenta de nuevo."
+      : "Correo o contrasena incorrectos.";
     return;
   }
   await intentarMostrarPanel();
