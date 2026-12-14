@@ -482,6 +482,13 @@ declare
   -- del viernes 4pm ya quedo cubierta porque ese viernes es de la semana
   -- ANTERIOR, ver proponer_objetivo_semanal).
   v_ventana boolean := (v_dow = 6 and v_hora < 12);
+  -- Periodo de gracia: esta funcionalidad se lanzo a media semana (14-dic-2026),
+  -- asi que la primera ventana de captura que de verdad pudo haber ocurrido es
+  -- la del viernes 18-dic 4pm al sabado 19-dic 12pm (para la semana que arranca
+  -- el 19). Antes de esa semana nadie se bloquea aunque no tenga objetivo --
+  -- seria injusto bloquear a alguien por una ventana que paso antes de que
+  -- este codigo existiera. Confirmado con Alex, 2026-12-14.
+  v_fecha_activacion_bloqueo constant date := '2026-12-19';
   v_obj record;
 begin
   select o.* into v_obj
@@ -494,7 +501,7 @@ begin
     v_obj.objetivo_personal,
     v_obj.estatus,
     v_obj.motivo_rechazo,
-    ((v_obj.estatus is null or v_obj.estatus = 'RECHAZADO') and not v_ventana),
+    ((v_obj.estatus is null or v_obj.estatus = 'RECHAZADO') and not v_ventana and v_semana >= v_fecha_activacion_bloqueo),
     coalesce(v_obj.vista_asociado, true);
 end;
 $$;
