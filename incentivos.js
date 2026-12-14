@@ -19,6 +19,13 @@ const MINIMO_SEMANAL = 21;
 
 let semanaActualInicio = null;
 
+// Si por timing todavia no habia llegado la respuesta de cargarResumenGrupal,
+// la volvemos a pedir en el momento en vez de solo tronar con un error.
+async function asegurarSemanaActual() {
+  if (!semanaActualInicio) await cargarResumenGrupal();
+  return semanaActualInicio;
+}
+
 // ---------------------------------------------------------------------
 // Sesion / login (mismo patron que supervision.js / admin.js)
 // ---------------------------------------------------------------------
@@ -231,9 +238,9 @@ $("#btn-guardar-meta").addEventListener("click", async () => {
     msg.textContent = "Escribe una meta valida (mayor a cero).";
     return;
   }
-  if (!semanaActualInicio) {
+  if (!await asegurarSemanaActual()) {
     msg.className = "error";
-    msg.textContent = "Espera a que termine de cargar la semana actual.";
+    msg.textContent = "No se pudo determinar la semana actual. Intenta de nuevo.";
     return;
   }
 
@@ -258,7 +265,7 @@ $("#btn-autorizar-grupal").addEventListener("click", async () => {
     alert("Primero guarda una meta grupal valida.");
     return;
   }
-  if (!semanaActualInicio) return;
+  if (!await asegurarSemanaActual()) return;
 
   const yaAutorizado = $("#btn-autorizar-grupal").dataset.autorizado === "1";
   const { data: sesion } = await sb.auth.getUser();
@@ -298,9 +305,9 @@ $("#btn-guardar-manual").addEventListener("click", async () => {
     msg.textContent = "Completa el numero de empleado y un objetivo valido.";
     return;
   }
-  if (!semanaActualInicio) {
+  if (!await asegurarSemanaActual()) {
     msg.className = "error";
-    msg.textContent = "Espera a que termine de cargar la semana actual.";
+    msg.textContent = "No se pudo determinar la semana actual. Intenta de nuevo.";
     return;
   }
 
