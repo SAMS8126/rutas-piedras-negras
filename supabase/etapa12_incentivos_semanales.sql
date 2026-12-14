@@ -211,9 +211,11 @@ create policy "metas_grupales_admin_all" on public.metas_grupales_semanales
   for all using (public.is_admin()) with check (public.is_admin());
 
 -- ===========================================================================
--- 4) Membresias vendidas en un rango de fechas (principal + complementaria
---    desenrolladas como filas independientes). p_numero_empleado = null trae
---    TODOS los empleados (para el acumulado grupal).
+-- 4) Membresias vendidas en un rango de fechas. El incentivo se paga por
+--    CONTRATO (membresia titular/principal), nunca por plasticos activos --
+--    la membresia complementaria es del MISMO contrato que la principal, asi
+--    que NUNCA genera incentivo por su cuenta. Confirmado con Alex, 2026-12-14.
+--    p_numero_empleado = null trae TODOS los empleados (para el acumulado grupal).
 -- ===========================================================================
 create or replace function public.membresias_vendidas(p_numero_empleado text, p_desde date, p_hasta date)
 returns table (numero_empleado text, fecha date, tipo_membresia text)
@@ -227,14 +229,6 @@ as $$
     and fecha between p_desde and p_hasta
     and numero_membresia is not null
     and tipo_membresia is not null
-    and (p_numero_empleado is null or numero_empleado = p_numero_empleado)
-  union all
-  select numero_empleado, fecha, tipo_membresia_complementaria
-  from public.visitas_campo
-  where estatus_visita = 'V'
-    and fecha between p_desde and p_hasta
-    and numero_membresia_complementaria is not null
-    and tipo_membresia_complementaria is not null
     and (p_numero_empleado is null or numero_empleado = p_numero_empleado)
 $$;
 
