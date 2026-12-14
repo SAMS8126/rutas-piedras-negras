@@ -39,6 +39,7 @@ function volverABuscarNumero() {
   $("#numero-empleado").value = "";
   $("#numero-error").textContent = "";
   detenerUbicacion();
+  cerrarModalFinalizar();
 }
 
 // ---------------------------------------------------------------------
@@ -63,7 +64,7 @@ async function buscarMisRutas() {
 
   const { data, error } = await sb
     .from("asignaciones_diarias")
-    .select("id, ruta_id, rutas_catalogo(colonia, turno, archivo_json)")
+    .select("id, ruta_id, finalizada, rutas_catalogo(colonia, turno, archivo_json)")
     .eq("numero_empleado", numero)
     .eq("fecha", fechaHoyISO())
     .eq("eliminada", false);
@@ -135,6 +136,11 @@ async function abrirRuta(asignacion) {
     $("#msg-reporte").textContent = "";
     $("#msg-reporte").className = "";
     dibujarRuta(detalle);
+    if (asignacion.finalizada) {
+      marcarRutaComoFinalizadaEnUI();
+    } else {
+      restablecerBotonFinalizar();
+    }
   } catch (e) {
     alert("No se pudo cargar el mapa de tu ruta. Revisa tu conexion e intenta de nuevo.");
   }

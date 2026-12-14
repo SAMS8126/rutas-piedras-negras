@@ -14,6 +14,11 @@ let capasMapa = [];
 let capaRutaResaltada = null;
 let cacheDetallesRutas = {};
 let etiquetaARutaIdSup = {};
+let intervaloNotificaciones = null;
+
+// Misma meta diaria que usa visita.js (META_VISITAS_DIARIAS) -- se repite
+// aqui, en vez de compartir el archivo, porque este panel no carga visita.js.
+const META_VISITAS_DIARIAS_SUP = 50;
 
 // ---------------------------------------------------------------------
 // Sesion / login (mismo patron que admin.js)
@@ -39,12 +44,17 @@ async function intentarMostrarPanel() {
   panel.style.display = "block";
   btnLogout.style.display = "inline-block";
   cargarRutasEnDatalist();
+
+  cargarNotificacionesFinalizadas();
+  if (intervaloNotificaciones) clearInterval(intervaloNotificaciones);
+  intervaloNotificaciones = setInterval(cargarNotificacionesFinalizadas, 30000);
 }
 
 function mostrarLogin() {
   pantallaLogin.style.display = "block";
   panel.style.display = "none";
   btnLogout.style.display = "none";
+  if (intervaloNotificaciones) { clearInterval(intervaloNotificaciones); intervaloNotificaciones = null; }
 }
 
 $("#btn-login").addEventListener("click", async () => {
@@ -331,6 +341,75 @@ async function resaltarRuta(archivo, puntoReporte) {
   const puntos = [...detalle.coords];
   if (puntoReporte) puntos.push(puntoReporte);
   mapaSup.fitBounds(L.latLngBounds(puntos), { padding: [40, 40] });
+}
+
+// ---------------------------------------------------------------------
+// Notificaciones: rutas que el asociado marco como "finalizada" hoy y que
+// el administrador aun no ha revisado. Se recarga sola cada 30s mientras el
+// panel esta abierto (polling simple, mismo nivel de complejidad que el
+// resto del proyecto -- no hace falta meter Supabase Realtime para esto).
+// ---------------------------------------------------------------------
+async function cargarNotificacionesFinalizadas() {
+  const { data, error } = await sb
+    .from("asignaciones_diarias")
+    .select(
+      "id, numero_empleado, finalizada_en, comentario_finalizacion, visitas_al_finalizar, empleados(nombre_completo), rutas_catalogo(colonia, turno)"
+    )
+    .eq("finalizada", true)
+    .eq("notificacion_vista", false)
+    .eq("eliminada", false)
+    .order("finalizada_en", { ascending: false });
+
+  const contenedor = $("#lista-notif");
+  const vacio = $("#vacio-notif");
+  const badge = $("#badge-notif");
+
+  if (error) {
+    vacio.style.display = "block";
+    vacio.textContent = "No se pudieron cargar las notificaciones: " + error.message;
+    contenedor.innerHTML = "";
+    badge.textContent = "";
+    return;
+  }
+
+  const filas = data || [];
+  badge.textContent = filas.length > 0 ? String(filas.length) : "";
+
+  if (filas.length === 0) {
+    vacio.style.display = "block";
+    vacio.textContent = "No hay rutas finalizadas pendientes de revisar.";
+    contenedor.innerHTML = "";
+    return;
+  }
+
+  vacio.style.display = "none";
+  contenedor.innerHTML = "";
+
+  filas.forEach((f) => {
+    const visitas = f.visitas_al_finalizar ?? 0;
+    const debajoDeMeta = visitas < META_VISITAS_DIARIAS_SUP;
+    const nombre = f.empleados ? f.empleados.nombre_completo : f.numero_empleado;
+    const colonia = f.rutas_catalogo ? `${f.rutas_catalogo.colonia} (Turno ${f.rutas_catalogo.turno})` : "-";
+    const hora = f.finalizada_en ? new Date(f.finalizada_en).toLocaleString("es-MX") : "-";
+
+    const fila = document.createElement("div");
+    fila.className = debajoDeMeta ? "fila-notif alerta" : "fila-notif";
+    fila.innerHTML = `
+      <div>
+        <div><b>${nombre}</b> (${f.numero_empleado}) -- ${colonia}</div>
+        <div style="font-size:12.5px; color:var(--gris);">Finalizo: ${hora} -- ${visitas} de ${META_VISITAS_DIARIAS_SUP} visitas${debajoDeMeta ? " \u26A0\uFE0F" : ""}</div>
+        ${f.comentario_finalizacion ? `<div class="comentario">"${f.comentario_finalizacion}"</div>` : ""}
+      </div>
+      <button type="button">Marcar visto</button>
+    `;
+    fila.querySelector("button").addEventListener("click", () => marcarNotificacionVista(f.id));
+    contenedor.appendChild(fila);
+  });
+}
+
+async function marcarNotificacionVista(asignacionId) {
+  await sb.from("asignaciones_diarias").update({ notificacion_vista: true }).eq("id", asignacionId);
+  cargarNotificacionesFinalizadas();
 }
 
 verificarSesion();
