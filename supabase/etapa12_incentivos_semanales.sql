@@ -271,10 +271,10 @@ declare
   v_tarifa_plus numeric;
 begin
   select
-    count(*) filter (where tipo_membresia = 'CLUB'),
-    count(*) filter (where tipo_membresia = 'PLUS')
+    count(*) filter (where m.tipo_membresia = 'CLUB'),
+    count(*) filter (where m.tipo_membresia = 'PLUS')
   into v_total_club, v_total_plus
-  from public.membresias_vendidas(p_numero_empleado, p_semana_inicio, p_semana_inicio + 6);
+  from public.membresias_vendidas(p_numero_empleado, p_semana_inicio, p_semana_inicio + 6) m;
 
   select o.objetivo_personal into v_objetivo
   from public.objetivos_semanales o
@@ -402,8 +402,8 @@ declare
   v_tarifa_club numeric;
   v_tarifa_plus numeric;
 begin
-  select tarifa_club, tarifa_plus into v_tarifa_club, v_tarifa_plus
-  from public.calcular_resumen_semana(p_numero_empleado, p_semana_inicio);
+  select r.tarifa_club, r.tarifa_plus into v_tarifa_club, v_tarifa_plus
+  from public.calcular_resumen_semana(p_numero_empleado, p_semana_inicio) r;
 
   return query
   select
@@ -413,11 +413,11 @@ begin
     coalesce(c.club, 0) * v_tarifa_club + coalesce(c.plus, 0) * v_tarifa_plus
   from generate_series(p_semana_inicio, p_semana_inicio + 6, interval '1 day') d
   left join (
-    select fecha,
-      count(*) filter (where tipo_membresia = 'CLUB') as club,
-      count(*) filter (where tipo_membresia = 'PLUS') as plus
-    from public.membresias_vendidas(p_numero_empleado, p_semana_inicio, p_semana_inicio + 6)
-    group by fecha
+    select m.fecha,
+      count(*) filter (where m.tipo_membresia = 'CLUB') as club,
+      count(*) filter (where m.tipo_membresia = 'PLUS') as plus
+    from public.membresias_vendidas(p_numero_empleado, p_semana_inicio, p_semana_inicio + 6) m
+    group by m.fecha
   ) c on c.fecha = d::date
   order by d;
 end;
@@ -438,9 +438,9 @@ declare
   v_autorizado boolean;
   v_acumulado integer;
 begin
-  select meta_grupal, autorizado into v_meta, v_autorizado
-  from public.metas_grupales_semanales
-  where semana_inicio = v_semana;
+  select g.meta_grupal, g.autorizado into v_meta, v_autorizado
+  from public.metas_grupales_semanales g
+  where g.semana_inicio = v_semana;
 
   select count(*) into v_acumulado
   from public.membresias_vendidas(null, v_semana, v_semana + 6);
@@ -484,9 +484,9 @@ declare
   v_ventana boolean := (v_dow = 6 and v_hora < 12);
   v_obj record;
 begin
-  select * into v_obj
-  from public.objetivos_semanales
-  where numero_empleado = p_numero_empleado and semana_inicio = v_semana;
+  select o.* into v_obj
+  from public.objetivos_semanales o
+  where o.numero_empleado = p_numero_empleado and o.semana_inicio = v_semana;
 
   return query select
     v_semana,

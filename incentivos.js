@@ -208,7 +208,7 @@ async function cargarResumenGrupal() {
 
   const { data, error } = await sb.rpc("resumen_grupal_semana");
   if (error || !data || !data[0]) {
-    caja.textContent = error ? "DEBUG: " + error.message : "No se pudo cargar el resumen grupal (sin datos).";
+    caja.textContent = error ? "No se pudo cargar: " + error.message : "No se pudo cargar el resumen grupal.";
     return;
   }
 
