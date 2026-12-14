@@ -140,6 +140,20 @@ function pareceEncabezado(primeraFila) {
   return numero !== "" && !/^\d+$/.test(numero);
 }
 
+// Muchos reportes exportados de sistemas de Walmart/Mexico (ej. CeDIS,
+// nomina) vienen en windows-1252 (acentos como un solo byte) en vez de
+// UTF-8. Si lo leyeramos siempre como UTF-8, nombres con "ñ" o acentos
+// saldrian corruptos. Truco: intentar decodificar como UTF-8 estricto; si
+// truena (byte suelto invalido en UTF-8, tipico de windows-1252), caemos a
+// windows-1252 que si puede decodificar cualquier byte.
+function decodificarArchivoTexto(arrayBuffer) {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(arrayBuffer);
+  } catch (e) {
+    return new TextDecoder("windows-1252").decode(arrayBuffer);
+  }
+}
+
 $("#archivo-carga-masiva").addEventListener("change", (evento) => {
   const archivo = evento.target.files[0];
   const msg = $("#msg-carga-masiva");
@@ -152,7 +166,7 @@ $("#archivo-carga-masiva").addEventListener("change", (evento) => {
 
   const lector = new FileReader();
   lector.onload = () => {
-    const texto = String(lector.result || "");
+    const texto = decodificarArchivoTexto(lector.result);
     const delimitador = detectarDelimitadorCsv(texto);
     const lineas = texto.split(/\r?\n/).filter((l) => l.trim() !== "");
 
@@ -182,7 +196,7 @@ $("#archivo-carga-masiva").addEventListener("change", (evento) => {
     filasCargaMasiva = validas;
     mostrarPreviewCargaMasiva(validas, errores);
   };
-  lector.readAsText(archivo, "UTF-8");
+  lector.readAsArrayBuffer(archivo);
 });
 
 function mostrarPreviewCargaMasiva(validas, errores) {
