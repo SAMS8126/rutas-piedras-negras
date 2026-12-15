@@ -103,8 +103,9 @@
         <input id="asig-fecha" type="date" />
       </div>
       <div>
-        <label>Número de empleado</label>
-        <input id="asig-numero" type="text" placeholder="Ej. 12345678" />
+        <label>Empleado (nombre o número)</label>
+        <input id="asig-numero" list="lista-empleados" type="text" placeholder="Escribe el nombre del asociado..." autocomplete="off" />
+        <datalist id="lista-empleados"></datalist>
       </div>
       <div>
         <label>Tipo de asignación</label>
@@ -180,6 +181,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-config.js"></script>
-<script src="admin.js?v=5"></script>
+<script src="admin.js?v=6"></script>
 </body>
 </html>

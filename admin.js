@@ -13,6 +13,7 @@ const loginError = $("#login-error");
 let mapaRutas = {}; // ruta_id -> { colonia, turno }
 let etiquetaARutaId = {}; // "RUTA_ID -- Colonia (Turno N)" -> ruta_id
 let INDICE_RUTAS = []; // indice_rutas.json completo (mismo que usa la mini-app publica)
+let etiquetaAEmpleado = {}; // "Nombre (numero)" -> numero_empleado
 
 // ---------------------------------------------------------------------
 // Catalogos ligeros (archivos publicos, no requieren sesion) para
@@ -69,6 +70,47 @@ async function intentarMostrarPanel() {
   panel.style.display = "block";
   btnLogout.style.display = "inline-block";
   cargarRutasEnDatalist();
+  cargarEmpleadosEnDatalist();
+}
+
+// ---------------------------------------------------------------------
+// Datalist de empleados (seccion 3): escribe el nombre y elige de la
+// lista. Se recarga cada vez que se da de alta un empleado nuevo (arriba
+// en la seccion 1 o por carga masiva) para que aparezca sin refrescar.
+// ---------------------------------------------------------------------
+async function cargarEmpleadosEnDatalist() {
+  const { data, error } = await sb
+    .from("empleados")
+    .select("numero_empleado, nombre_completo")
+    .order("nombre_completo", { ascending: true });
+
+  if (error) {
+    console.error("No se pudo cargar el catalogo de empleados:", error.message);
+    return;
+  }
+
+  const datalist = $("#lista-empleados");
+  datalist.innerHTML = "";
+  etiquetaAEmpleado = {};
+
+  data.forEach((e) => {
+    const etiqueta = `${e.nombre_completo} (${e.numero_empleado})`;
+    etiquetaAEmpleado[etiqueta] = e.numero_empleado;
+
+    const opt = document.createElement("option");
+    opt.value = etiqueta;
+    datalist.appendChild(opt);
+  });
+}
+
+// El input de la seccion 3 acepta: (a) una etiqueta elegida del
+// desplegado ("Nombre (numero)"), o (b) un numero de empleado tecleado
+// a mano como antes. Regresa el numero resuelto, o null si no es ninguno
+// de los dos casos validos.
+function resolverNumeroEmpleado(valorInput) {
+  if (etiquetaAEmpleado[valorInput]) return etiquetaAEmpleado[valorInput];
+  if (/^\d+$/.test(valorInput)) return valorInput;
+  return null;
 }
 
 function mostrarLogin() {
@@ -131,6 +173,7 @@ $("#btn-guardar-empleado").addEventListener("click", async () => {
   $("#emp-numero").value = "";
   $("#emp-nombre").value = "";
   $("#emp-puesto").value = "";
+  cargarEmpleadosEnDatalist();
 });
 
 // ---------------------------------------------------------------------
@@ -285,6 +328,7 @@ $("#btn-confirmar-carga").addEventListener("click", async () => {
   $("#tabla-carga-masiva").style.display = "none";
   $("#btn-confirmar-carga").style.display = "none";
   $("#archivo-carga-masiva").value = "";
+  cargarEmpleadosEnDatalist();
 });
 
 // ---------------------------------------------------------------------
@@ -411,12 +455,14 @@ $("#btn-guardar-asignacion").addEventListener("click", async () => {
   msg.textContent = "";
 
   const fecha = $("#asig-fecha").value;
-  const numero = $("#asig-numero").value.trim();
+  const numero = resolverNumeroEmpleado($("#asig-numero").value.trim());
   const tipo = $("#asig-tipo").value;
 
   if (!fecha || !numero) {
     msg.className = "mensaje error";
-    msg.textContent = "Completa la fecha y el número de empleado.";
+    msg.textContent = !fecha
+      ? "Completa la fecha."
+      : "No reconozco ese empleado. Elige un nombre de la lista o escribe su numero de empleado.";
     return;
   }
 
