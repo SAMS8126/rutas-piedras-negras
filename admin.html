@@ -96,7 +96,7 @@
   </div>
 
   <div class="tarjeta">
-    <h2>3. Asignar ruta a un empleado</h2>
+    <h2>3. Asignar actividad a un empleado</h2>
     <div class="fila-form">
       <div>
         <label>Fecha</label>
@@ -107,12 +107,52 @@
         <input id="asig-numero" type="text" placeholder="Ej. 12345678" />
       </div>
       <div>
-        <label>Ruta</label>
+        <label>Tipo de asignación</label>
+        <select id="asig-tipo">
+          <option value="cambaceo">1. Cambaceo (ruta)</option>
+          <option value="modulo">2. Módulo (empresa)</option>
+          <option value="operadora">3. Operadora (tienda)</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="bloque-cambaceo">
+      <label>Rutas agendadas para esa fecha</label>
+      <select id="asig-ruta-select"><option value="">Elige primero una fecha...</option></select>
+      <div class="mensaje" id="aviso-rutas-dia"></div>
+      <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; margin-top:8px; color:var(--gris);">
+        <input type="checkbox" id="chk-todas-rutas" style="width:auto;" />
+        Buscar en todo el catálogo de rutas (no solo las de esta fecha)
+      </label>
+      <div id="bloque-busqueda-todas" style="display:none; margin-top:8px;">
         <input id="asig-ruta" list="lista-rutas" placeholder="Busca por colonia o ruta..." />
         <datalist id="lista-rutas"></datalist>
       </div>
     </div>
-    <button class="accion" id="btn-guardar-asignacion">Guardar asignación</button>
+
+    <div id="bloque-modulo" style="display:none;">
+      <label>Empresa (catálogo B2B VIP / CRM)</label>
+      <input id="asig-empresa" list="lista-empresas" placeholder="Busca por nombre de empresa..." />
+      <datalist id="lista-empresas"></datalist>
+      <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; margin-top:8px; color:var(--gris);">
+        <input type="checkbox" id="chk-empresa-otro" style="width:auto;" />
+        El módulo no es en una empresa del catálogo (gestionado por fuera)
+      </label>
+      <input id="asig-empresa-otro" style="display:none; margin-top:8px;" placeholder="Nombre de la empresa / lugar" />
+    </div>
+
+    <div id="bloque-operadora" style="display:none;">
+      <label>Tienda</label>
+      <select id="asig-operadora">
+        <option value="">Elige una tienda...</option>
+        <option>Walmart Las Fuentes</option>
+        <option>Walmart República</option>
+        <option>Bodega Aurrera Villa Real</option>
+        <option>Bodega Aurrera Piedras Negras</option>
+      </select>
+    </div>
+
+    <button class="accion" id="btn-guardar-asignacion" style="margin-top:14px;">Guardar asignación</button>
     <div class="mensaje" id="msg-asignacion"></div>
   </div>
 
@@ -130,7 +170,7 @@
     <div id="vacio-asignaciones">Elige una fecha y dale "Consultar".</div>
     <table id="tabla-asignaciones" style="display:none;">
       <thead>
-        <tr><th>Empleado</th><th>Nombre</th><th>Ruta</th><th>Colonia</th><th>Turno</th><th></th></tr>
+        <tr><th>Empleado</th><th>Nombre</th><th>Tipo</th><th>Detalle</th><th></th></tr>
       </thead>
       <tbody id="cuerpo-asignaciones"></tbody>
     </table>
@@ -140,6 +180,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-config.js"></script>
-<script src="admin.js?v=4"></script>
+<script src="admin.js?v=5"></script>
 </body>
 </html>

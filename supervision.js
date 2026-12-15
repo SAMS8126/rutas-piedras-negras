@@ -129,7 +129,7 @@ async function consultarSupervision() {
   let query = sb
     .from("asignaciones_diarias")
     .select(
-      "id, numero_empleado, ruta_id, empleados(nombre_completo), rutas_catalogo(colonia, turno, archivo_json), reportes_gps(latitud, longitud, precision_metros, distancia_a_ruta_m, estado, creado_en)"
+      "id, numero_empleado, ruta_id, tipo_asignacion, lugar_nombre, empleados(nombre_completo), rutas_catalogo(colonia, turno, archivo_json), reportes_gps(latitud, longitud, precision_metros, distancia_a_ruta_m, estado, creado_en)"
     )
     .eq("fecha", fecha)
     .eq("eliminada", false);
@@ -159,8 +159,8 @@ async function consultarSupervision() {
       numero_empleado: a.numero_empleado,
       nombre: a.empleados ? a.empleados.nombre_completo : "(no encontrado)",
       ruta_id: a.ruta_id,
-      colonia: a.rutas_catalogo ? a.rutas_catalogo.colonia : "-",
-      turno: a.rutas_catalogo ? a.rutas_catalogo.turno : "-",
+      colonia: a.rutas_catalogo ? a.rutas_catalogo.colonia : (a.lugar_nombre || "-"),
+      turno: a.rutas_catalogo ? a.rutas_catalogo.turno : (a.tipo_asignacion === "modulo" ? "Modulo" : a.tipo_asignacion === "operadora" ? "Operadora" : "-"),
       archivo_json: a.rutas_catalogo ? a.rutas_catalogo.archivo_json : null,
       reporte,
       estado: reporte ? reporte.estado : "SIN_REPORTAR",
@@ -227,7 +227,7 @@ function pintarTabla(filas) {
     tr.innerHTML = `
       <td>${f.numero_empleado}</td>
       <td>${f.nombre}</td>
-      <td>${f.ruta_id}</td>
+      <td>${f.ruta_id || "-"}</td>
       <td>${f.colonia}</td>
       <td>${f.turno}</td>
       <td>${hora}</td>

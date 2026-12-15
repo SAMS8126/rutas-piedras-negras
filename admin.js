@@ -12,6 +12,38 @@ const loginError = $("#login-error");
 
 let mapaRutas = {}; // ruta_id -> { colonia, turno }
 let etiquetaARutaId = {}; // "RUTA_ID -- Colonia (Turno N)" -> ruta_id
+let INDICE_RUTAS = []; // indice_rutas.json completo (mismo que usa la mini-app publica)
+
+// ---------------------------------------------------------------------
+// Catalogos ligeros (archivos publicos, no requieren sesion) para
+// sugerir rutas del dia / empresas B2B en la seccion de asignacion.
+// ---------------------------------------------------------------------
+fetch("indice_rutas.json")
+  .then((r) => r.json())
+  .then((data) => {
+    INDICE_RUTAS = data;
+    actualizarRutasDelDia();
+  })
+  .catch(() => console.error("No se pudo cargar indice_rutas.json"));
+
+fetch("empresas_b2b.json")
+  .then((r) => r.json())
+  .then((data) => {
+    const datalist = $("#lista-empresas");
+    datalist.innerHTML = "";
+    data.forEach((e) => {
+      const opt = document.createElement("option");
+      opt.value = e.empresa;
+      datalist.appendChild(opt);
+    });
+  })
+  .catch(() => console.error("No se pudo cargar empresas_b2b.json"));
+
+// yyyy-mm-dd (input type=date) -> dd/mm/yyyy (formato de indice_rutas.json)
+function isoADiaMesAnio(iso) {
+  const [anio, mes, dia] = iso.split("-");
+  return `${dia}/${mes}/${anio}`;
+}
 
 // ---------------------------------------------------------------------
 // Sesion / login
@@ -256,7 +288,7 @@ $("#btn-confirmar-carga").addEventListener("click", async () => {
 });
 
 // ---------------------------------------------------------------------
-// 3) Catalogo de rutas (datalist para el formulario de asignacion)
+// 3) Catalogo de rutas (datalist de respaldo, "buscar en todas")
 // ---------------------------------------------------------------------
 async function cargarRutasEnDatalist() {
   const { data, error } = await sb
@@ -287,8 +319,92 @@ async function cargarRutasEnDatalist() {
 }
 
 // ---------------------------------------------------------------------
-// 3) Asignar ruta a un empleado en una fecha
+// 3) Asignar actividad a un empleado: cambaceo / modulo / operadora
 // ---------------------------------------------------------------------
+
+// Rellena el <select> de rutas sugeridas con las que indice_rutas.json
+// trae agendadas para la fecha elegida (misma fuente que usa el asociado
+// en la mini-app publica -- el Plan Semanal de Cambaceo por Anillos).
+function actualizarRutasDelDia() {
+  const selectRutas = $("#asig-ruta-select");
+  const aviso = $("#aviso-rutas-dia");
+  const fecha = $("#asig-fecha").value;
+
+  selectRutas.innerHTML = "";
+  aviso.className = "mensaje";
+  aviso.textContent = "";
+
+  if (!fecha) {
+    selectRutas.innerHTML = `<option value="">Elige primero una fecha...</option>`;
+    return;
+  }
+
+  const fechaTxt = isoADiaMesAnio(fecha);
+  const rutasDelDia = INDICE_RUTAS.filter((r) => r.fecha_programada === fechaTxt);
+
+  if (rutasDelDia.length === 0) {
+    selectRutas.innerHTML = `<option value="">Sin rutas agendadas para esta fecha</option>`;
+    aviso.className = "mensaje error";
+    aviso.textContent = "No hay rutas agendadas para esa fecha en el Plan Semanal. Usa 'buscar en todo el catalogo' si necesitas asignar una ruta fuera de calendario.";
+    return;
+  }
+
+  selectRutas.innerHTML = rutasDelDia
+    .map((r) => `<option value="${r.ruta_id}">${r.colonia} -- Ruta ${r.turno}</option>`)
+    .join("");
+  aviso.className = "mensaje ok";
+  aviso.textContent = `${rutasDelDia.length} ruta(s) agendada(s) para esta fecha.`;
+}
+
+$("#asig-fecha").addEventListener("change", actualizarRutasDelDia);
+
+$("#chk-todas-rutas").addEventListener("change", (ev) => {
+  $("#bloque-busqueda-todas").style.display = ev.target.checked ? "block" : "none";
+});
+
+$("#chk-empresa-otro").addEventListener("change", (ev) => {
+  $("#asig-empresa").style.display = ev.target.checked ? "none" : "block";
+  $("#asig-empresa-otro").style.display = ev.target.checked ? "block" : "none";
+});
+
+$("#asig-tipo").addEventListener("change", (ev) => {
+  const tipo = ev.target.value;
+  $("#bloque-cambaceo").style.display = tipo === "cambaceo" ? "block" : "none";
+  $("#bloque-modulo").style.display = tipo === "modulo" ? "block" : "none";
+  $("#bloque-operadora").style.display = tipo === "operadora" ? "block" : "none";
+});
+
+// Arma { ruta_id, lugar_nombre } segun el tipo elegido, o null si falta
+// algo obligatorio (el llamador decide el mensaje de error).
+function leerDestinoSegunTipo(tipo) {
+  if (tipo === "cambaceo") {
+    if ($("#chk-todas-rutas").checked) {
+      const rutaId = etiquetaARutaId[$("#asig-ruta").value.trim()];
+      return rutaId ? { ruta_id: rutaId, lugar_nombre: null } : null;
+    }
+    const rutaId = $("#asig-ruta-select").value;
+    return rutaId ? { ruta_id: rutaId, lugar_nombre: null } : null;
+  }
+
+  if (tipo === "modulo") {
+    const esOtro = $("#chk-empresa-otro").checked;
+    const lugar = (esOtro ? $("#asig-empresa-otro").value : $("#asig-empresa").value).trim();
+    return lugar ? { ruta_id: null, lugar_nombre: lugar } : null;
+  }
+
+  // operadora
+  const tienda = $("#asig-operadora").value;
+  return tienda ? { ruta_id: null, lugar_nombre: tienda } : null;
+}
+
+function limpiarFormularioAsignacion() {
+  $("#asig-numero").value = "";
+  $("#asig-ruta").value = "";
+  $("#asig-empresa").value = "";
+  $("#asig-empresa-otro").value = "";
+  $("#asig-operadora").value = "";
+}
+
 $("#btn-guardar-asignacion").addEventListener("click", async () => {
   const msg = $("#msg-asignacion");
   msg.className = "mensaje";
@@ -296,12 +412,23 @@ $("#btn-guardar-asignacion").addEventListener("click", async () => {
 
   const fecha = $("#asig-fecha").value;
   const numero = $("#asig-numero").value.trim();
-  const etiquetaRuta = $("#asig-ruta").value.trim();
-  const rutaId = etiquetaARutaId[etiquetaRuta];
+  const tipo = $("#asig-tipo").value;
 
-  if (!fecha || !numero || !rutaId) {
+  if (!fecha || !numero) {
     msg.className = "mensaje error";
-    msg.textContent = "Completa fecha, número de empleado, y elige una ruta de la lista (con el mouse o flechas, no solo texto libre).";
+    msg.textContent = "Completa la fecha y el número de empleado.";
+    return;
+  }
+
+  const destino = leerDestinoSegunTipo(tipo);
+  if (!destino) {
+    msg.className = "mensaje error";
+    const pistas = {
+      cambaceo: "Elige una ruta de la lista.",
+      modulo: "Busca la empresa en el catalogo o escribe el nombre si no esta.",
+      operadora: "Elige una tienda.",
+    };
+    msg.textContent = pistas[tipo];
     return;
   }
 
@@ -310,7 +437,9 @@ $("#btn-guardar-asignacion").addEventListener("click", async () => {
   const { error } = await sb.from("asignaciones_diarias").insert({
     fecha,
     numero_empleado: numero,
-    ruta_id: rutaId,
+    tipo_asignacion: tipo,
+    ruta_id: destino.ruta_id,
+    lugar_nombre: destino.lugar_nombre,
     creado_por: sesion.user ? sesion.user.id : null,
   });
 
@@ -319,7 +448,7 @@ $("#btn-guardar-asignacion").addEventListener("click", async () => {
     if (error.message.includes("foreign key") && error.message.includes("numero_empleado")) {
       msg.textContent = `El empleado ${numero} no existe todavia. Date de alta arriba en la seccion 1 primero.`;
     } else if (error.message.includes("duplicate key")) {
-      msg.textContent = "Esa combinacion de fecha + empleado + ruta ya estaba asignada.";
+      msg.textContent = "Esa combinacion de fecha + empleado + asignacion ya estaba guardada.";
     } else {
       msg.textContent = "No se pudo guardar: " + error.message;
     }
@@ -327,9 +456,9 @@ $("#btn-guardar-asignacion").addEventListener("click", async () => {
   }
 
   msg.className = "mensaje ok";
-  msg.textContent = `Ruta asignada a ${numero} para el ${fecha}.`;
-  $("#asig-numero").value = "";
-  $("#asig-ruta").value = "";
+  const etiquetaTipo = { cambaceo: "Ruta", modulo: "Modulo", operadora: "Operadora" }[tipo];
+  msg.textContent = `${etiquetaTipo} asignada a ${numero} para el ${fecha}.`;
+  limpiarFormularioAsignacion();
 });
 
 // ---------------------------------------------------------------------
@@ -351,7 +480,7 @@ $("#btn-consultar").addEventListener("click", async () => {
 
   const { data, error } = await sb
     .from("asignaciones_diarias")
-    .select("id, numero_empleado, ruta_id, empleados(nombre_completo), rutas_catalogo(colonia, turno)")
+    .select("id, numero_empleado, tipo_asignacion, ruta_id, lugar_nombre, empleados(nombre_completo), rutas_catalogo(colonia, turno)")
     .eq("fecha", fecha)
     .eq("eliminada", false)
     .order("numero_empleado", { ascending: true });
@@ -374,17 +503,20 @@ $("#btn-consultar").addEventListener("click", async () => {
   tabla.style.display = "table";
   cuerpo.innerHTML = "";
 
+  const ETIQUETA_TIPO = { cambaceo: "Cambaceo", modulo: "Módulo", operadora: "Operadora" };
+
   data.forEach((fila) => {
     const tr = document.createElement("tr");
     const nombre = fila.empleados ? fila.empleados.nombre_completo : "(empleado no encontrado)";
-    const colonia = fila.rutas_catalogo ? fila.rutas_catalogo.colonia : "-";
-    const turno = fila.rutas_catalogo ? fila.rutas_catalogo.turno : "-";
+    const tipo = ETIQUETA_TIPO[fila.tipo_asignacion] || fila.tipo_asignacion;
+    const detalle = fila.rutas_catalogo
+      ? `${fila.rutas_catalogo.colonia} (Turno ${fila.rutas_catalogo.turno})`
+      : fila.lugar_nombre || "-";
     tr.innerHTML = `
       <td>${fila.numero_empleado}</td>
       <td>${nombre}</td>
-      <td>${fila.ruta_id}</td>
-      <td>${colonia}</td>
-      <td>${turno}</td>
+      <td>${tipo}</td>
+      <td>${detalle}</td>
       <td><button class="eliminar" data-id="${fila.id}">Eliminar</button></td>
     `;
     cuerpo.appendChild(tr);

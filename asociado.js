@@ -80,7 +80,7 @@ async function continuarBusquedaRutas(numero) {
 
   const { data, error } = await sb
     .from("asignaciones_diarias")
-    .select("id, ruta_id, finalizada, rutas_catalogo(colonia, turno, archivo_json)")
+    .select("id, ruta_id, tipo_asignacion, lugar_nombre, finalizada, rutas_catalogo(colonia, turno, archivo_json)")
     .eq("numero_empleado", numero)
     .eq("fecha", fechaHoyISO())
     .eq("eliminada", false);
@@ -90,18 +90,35 @@ async function continuarBusquedaRutas(numero) {
     return;
   }
 
-  if (!data || data.length === 0) {
+  // Esta pantalla ("Mi Ruta de Hoy") solo sabe mostrar mapas de cambaceo.
+  // Si el admin asigno modulo/operadora, no hay ruta que caminar -- se
+  // avisa con el lugar en vez de intentar abrir un mapa que no existe.
+  const todas = data || [];
+  const rutasCambaceo = todas.filter((a) => (a.tipo_asignacion || "cambaceo") === "cambaceo");
+  const otrasAsignaciones = todas.filter((a) => a.tipo_asignacion && a.tipo_asignacion !== "cambaceo");
+
+  if (rutasCambaceo.length === 0) {
     ocultarTodasLasPantallas();
     pantallaVacio.style.display = "flex";
+    const textoVacio = $("#texto-vacio");
+    if (otrasAsignaciones.length > 0) {
+      const etiqueta = { modulo: "Modulo", operadora: "Operadora" };
+      const detalle = otrasAsignaciones
+        .map((a) => `${etiqueta[a.tipo_asignacion] || a.tipo_asignacion}: ${a.lugar_nombre}`)
+        .join(" | ");
+      textoVacio.textContent = `Hoy no tienes ruta de cambaceo. Tu asignacion de hoy es: ${detalle}.`;
+    } else {
+      textoVacio.textContent = "No tienes ninguna ruta asignada para hoy. Consulta con el administrador de transporte.";
+    }
     return;
   }
 
-  if (data.length === 1) {
-    abrirRuta(data[0]);
+  if (rutasCambaceo.length === 1) {
+    abrirRuta(rutasCambaceo[0]);
     return;
   }
 
-  mostrarListaDeRutas(data);
+  mostrarListaDeRutas(rutasCambaceo);
 }
 
 function mostrarListaDeRutas(asignaciones) {
