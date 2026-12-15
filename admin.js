@@ -82,6 +82,7 @@ async function cargarEmpleadosEnDatalist() {
   const { data, error } = await sb
     .from("empleados")
     .select("numero_empleado, nombre_completo")
+    .eq("activo", true)
     .order("nombre_completo", { ascending: true });
 
   if (error) {
@@ -160,7 +161,7 @@ $("#btn-guardar-empleado").addEventListener("click", async () => {
 
   const { error } = await sb
     .from("empleados")
-    .upsert({ numero_empleado: numero, nombre_completo: nombre, puesto: puesto || null });
+    .upsert({ numero_empleado: numero, nombre_completo: nombre, puesto: puesto || null, activo: true });
 
   if (error) {
     msg.className = "mensaje error";
@@ -173,6 +174,58 @@ $("#btn-guardar-empleado").addEventListener("click", async () => {
   $("#emp-numero").value = "";
   $("#emp-nombre").value = "";
   $("#emp-puesto").value = "";
+  cargarEmpleadosEnDatalist();
+});
+
+// Eliminar empleado: si no tiene historial relacionado (asignaciones,
+// visitas, cartas, incentivos) se borra por completo. Si SI tiene
+// historial, la base de datos rechaza el borrado por llave foranea
+// (codigo 23503) y en vez de tronar lo marcamos inactivo: desaparece de
+// las listas pero su historial queda intacto.
+$("#btn-eliminar-empleado").addEventListener("click", async () => {
+  const msg = $("#msg-eliminar-empleado");
+  msg.className = "mensaje";
+  msg.textContent = "";
+
+  const numero = resolverNumeroEmpleado($("#elim-empleado").value.trim());
+  if (!numero) {
+    msg.className = "mensaje error";
+    msg.textContent = "No reconozco ese empleado. Elige un nombre de la lista o escribe su numero de empleado.";
+    return;
+  }
+
+  if (!confirm(`Seguro que quieres eliminar al empleado ${numero}?`)) return;
+
+  const { error: errBorrar } = await sb.from("empleados").delete().eq("numero_empleado", numero);
+
+  if (!errBorrar) {
+    msg.className = "mensaje ok";
+    msg.textContent = `Empleado ${numero} eliminado por completo.`;
+    $("#elim-empleado").value = "";
+    cargarEmpleadosEnDatalist();
+    return;
+  }
+
+  if (errBorrar.code !== "23503") {
+    msg.className = "mensaje error";
+    msg.textContent = "No se pudo eliminar: " + errBorrar.message;
+    return;
+  }
+
+  const { error: errDesactivar } = await sb
+    .from("empleados")
+    .update({ activo: false })
+    .eq("numero_empleado", numero);
+
+  if (errDesactivar) {
+    msg.className = "mensaje error";
+    msg.textContent = "No se pudo eliminar ni desactivar: " + errDesactivar.message;
+    return;
+  }
+
+  msg.className = "mensaje ok";
+  msg.textContent = `El empleado ${numero} ya tiene historial guardado (asignaciones, visitas, etc.), asi que no se puede borrar por completo. Lo marque como inactivo: ya no va a aparecer en las listas.`;
+  $("#elim-empleado").value = "";
   cargarEmpleadosEnDatalist();
 });
 

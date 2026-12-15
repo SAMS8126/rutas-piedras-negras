@@ -77,6 +77,18 @@
     </div>
     <button class="accion" id="btn-guardar-empleado">Guardar empleado</button>
     <div class="mensaje" id="msg-empleado"></div>
+
+    <hr style="margin:16px 0; border:none; border-top:1px solid #eee;" />
+    <label>Eliminar empleado (nombre o número)</label>
+    <div class="fila-form">
+      <div>
+        <input id="elim-empleado" list="lista-empleados" type="text" placeholder="Escribe el nombre o número..." autocomplete="off" />
+      </div>
+      <div style="display:flex; align-items:flex-end;">
+        <button class="accion secundario" id="btn-eliminar-empleado" style="background:#fef2f2; color:var(--rojo);">Eliminar empleado</button>
+      </div>
+    </div>
+    <div class="mensaje" id="msg-eliminar-empleado"></div>
   </div>
 
   <div class="tarjeta">
@@ -181,6 +193,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-config.js"></script>
-<script src="admin.js?v=6"></script>
+<script src="admin.js?v=7"></script>
 </body>
 </html>
