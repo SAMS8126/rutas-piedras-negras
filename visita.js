@@ -21,11 +21,29 @@ $("#btn-registrar-visita").addEventListener("click", async () => {
   }
   resetearFormularioVisita();
   $("#visita-colonia").value = coloniaActual || "";
+  preseleccionarTipoLugarSegunAsignacion();
   pantallaMapa.style.display = "none";
   pantallaVisita.style.display = "flex";
   await actualizarContadorVisitas();
   buscarDireccionPorGps();
 });
+
+// Si al asociado le tocaba modulo/operadora (no cambaceo), ya sabemos en
+// que empresa/tienda esta -- se precarga el tipo de lugar y el nombre
+// para que no tenga que volver a escribirlo.
+function preseleccionarTipoLugarSegunAsignacion() {
+  if (tipoAsignacionActual === "modulo") {
+    document.querySelector('input[name="tipo_lugar"][value="MODULO"]').checked = true;
+    $("#modulo-nombre").value = lugarAsignacionActual || "";
+  } else if (tipoAsignacionActual === "operadora") {
+    document.querySelector('input[name="tipo_lugar"][value="OPERADORA"]').checked = true;
+    const opcion = Array.from($("#operadora-tienda").options).find(
+      (o) => o.value.toLowerCase() === (lugarAsignacionActual || "").toLowerCase()
+    );
+    $("#operadora-tienda").value = opcion ? opcion.value : "";
+  }
+  actualizarBloquesTipoLugar();
+}
 
 $("#btn-cerrar-visita").addEventListener("click", () => {
   pantallaVisita.style.display = "none";

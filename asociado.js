@@ -17,6 +17,8 @@ let mapa = null;
 let asignacionActualId = null;
 let numeroEmpleadoActual = null;
 let coloniaActual = null;
+let tipoAsignacionActual = null; // "cambaceo" | "modulo" | "operadora", para precargar el formulario de visita
+let lugarAsignacionActual = null; // nombre de la empresa/tienda, cuando tipoAsignacionActual no es cambaceo
 let watchId = null;
 let marcadorUbicacion = null;
 let circuloPrecision = null;
@@ -98,18 +100,17 @@ async function continuarBusquedaRutas(numero) {
   const otrasAsignaciones = todas.filter((a) => a.tipo_asignacion && a.tipo_asignacion !== "cambaceo");
 
   if (rutasCambaceo.length === 0) {
+    if (otrasAsignaciones.length === 1) {
+      abrirAsignacionSinRuta(otrasAsignaciones[0]);
+      return;
+    }
+    if (otrasAsignaciones.length > 1) {
+      mostrarListaDeAsignacionesSinRuta(otrasAsignaciones);
+      return;
+    }
     ocultarTodasLasPantallas();
     pantallaVacio.style.display = "flex";
-    const textoVacio = $("#texto-vacio");
-    if (otrasAsignaciones.length > 0) {
-      const etiqueta = { modulo: "Modulo", operadora: "Operadora" };
-      const detalle = otrasAsignaciones
-        .map((a) => `${etiqueta[a.tipo_asignacion] || a.tipo_asignacion}: ${a.lugar_nombre}`)
-        .join(" | ");
-      textoVacio.textContent = `Hoy no tienes ruta de cambaceo. Tu asignacion de hoy es: ${detalle}.`;
-    } else {
-      textoVacio.textContent = "No tienes ninguna ruta asignada para hoy. Consulta con el administrador de transporte.";
-    }
+    $("#texto-vacio").textContent = "No tienes ninguna ruta asignada para hoy. Consulta con el administrador de transporte.";
     return;
   }
 
@@ -150,6 +151,68 @@ $("#btn-otro-numero-3").addEventListener("click", volverABuscarNumero);
 $("#btn-volver").addEventListener("click", volverABuscarNumero);
 
 // ---------------------------------------------------------------------
+// Modulo / operadora: no hay ruta que caminar, asi que se reutiliza la
+// MISMA pantalla de productividad (panel-info) pero sin mapa ni nada que
+// dependa de geometria de ruta (GPS en vivo, reportar ubicacion, stats).
+// "Registrar visita", "Ver incentivo" y "Finalizar" siguen disponibles --
+// la productividad se captura sin importar si hoy tocaba caminar o no.
+// ---------------------------------------------------------------------
+function mostrarElementosDeRuta(mostrar) {
+  const visible = mostrar ? "" : "none";
+  ["#mapa", "#caja-acceso", "#stats-ruta", "#texto-pasos", "#btn-ubicacion", "#msg-ubicacion", "#btn-reportar", "#msg-reporte"]
+    .forEach((sel) => { $(sel).style.display = visible; });
+}
+
+function mostrarListaDeAsignacionesSinRuta(asignaciones) {
+  ocultarTodasLasPantallas();
+  pantallaLista.style.display = "flex";
+
+  const contenedor = $("#lista-rutas-dia");
+  contenedor.innerHTML = "";
+
+  const etiqueta = { modulo: "Modulo", operadora: "Operadora" };
+  asignaciones.forEach((asignacion) => {
+    const fila = document.createElement("div");
+    fila.className = "fila-ruta";
+    fila.innerHTML = `
+      <div>
+        <div class="nombre">${etiqueta[asignacion.tipo_asignacion] || asignacion.tipo_asignacion}</div>
+        <div class="detalle">${asignacion.lugar_nombre}</div>
+      </div>
+      <div style="color:var(--azul); font-size:20px;">&#8250;</div>
+    `;
+    fila.addEventListener("click", () => abrirAsignacionSinRuta(asignacion));
+    contenedor.appendChild(fila);
+  });
+}
+
+function abrirAsignacionSinRuta(asignacion) {
+  ocultarTodasLasPantallas();
+  pantallaMapa.style.display = "flex";
+  mostrarElementosDeRuta(false);
+  detenerUbicacion();
+
+  asignacionActualId = asignacion.id;
+  coloniaActual = null;
+  tipoAsignacionActual = asignacion.tipo_asignacion;
+  lugarAsignacionActual = asignacion.lugar_nombre;
+
+  const etiqueta = { modulo: "Modulo", operadora: "Operadora" };
+  $("#titulo-ruta").textContent = `${etiqueta[asignacion.tipo_asignacion] || asignacion.tipo_asignacion}: ${asignacion.lugar_nombre}`;
+  $("#msg-reporte").textContent = "";
+  $("#msg-reporte").className = "";
+
+  actualizarIncentivoAcumulado();
+  mostrarBannerMotivacional();
+
+  if (asignacion.finalizada) {
+    marcarRutaComoFinalizadaEnUI();
+  } else {
+    restablecerBotonFinalizar();
+  }
+}
+
+// ---------------------------------------------------------------------
 // Paso 2: abrir el detalle de la ruta elegida (mismo JSON publico que ya
 // usa el buscador original en rutas/<archivo>.json)
 // ---------------------------------------------------------------------
@@ -165,7 +228,10 @@ async function abrirRuta(asignacion) {
     const detalle = await resp.json();
     ocultarTodasLasPantallas();
     pantallaMapa.style.display = "flex";
+    mostrarElementosDeRuta(true);
     asignacionActualId = asignacion.id;
+    tipoAsignacionActual = "cambaceo";
+    lugarAsignacionActual = null;
     coloniaActual = info.colonia || null;
     $("#msg-reporte").textContent = "";
     $("#msg-reporte").className = "";
