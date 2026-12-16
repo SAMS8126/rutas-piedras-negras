@@ -152,14 +152,12 @@ $("#visita-estatus").addEventListener("change", () => {
   const estatus = $("#visita-estatus").value;
 
   const esVentaOYaSocio = estatus === "V" || estatus === "SS";
-  $("#bloque-membresia").style.display = esVentaOYaSocio ? "block" : "none";
-  $("#bloque-foto-membresia").style.display = esVentaOYaSocio ? "block" : "none";
+  $("#acordeon-titular").style.display = esVentaOYaSocio ? "block" : "none";
   if (esVentaOYaSocio) prellenarPrefijosMembresia();
 
   const esVenta = estatus === "V";
   $("#bloque-ine").style.display = esVenta ? "block" : "none";
-  $("#bloque-membresia-complementaria").style.display = esVenta ? "block" : "none";
-  $("#bloque-ine2").style.display = esVenta ? "block" : "none";
+  actualizarPreguntaComplementaria();
 
   const esSeguimiento = estatus === "RC" || estatus === "CP";
   $("#bloque-cita").style.display = esSeguimiento ? "block" : "none";
@@ -168,6 +166,7 @@ $("#visita-estatus").addEventListener("change", () => {
   const necesitaProspecto = ["V", "RC", "CP", "NI"].includes(estatus);
   $("#bloque-prospecto").style.display = necesitaProspecto ? "block" : "none";
   $("#titulo-bloque-prospecto").textContent = estatus === "V" ? "Datos del nuevo socio" : "Datos del prospecto";
+  $("#titulo-celular-prospecto").textContent = "Celular" + (estatus === "V" ? " (obligatorio)" : "");
   $("#titulo-correo-prospecto").textContent = "Correo electronico" + (estatus === "V" ? " (obligatorio)" : "");
 
   $("#bloque-probabilidad").style.display = esSeguimiento ? "block" : "none";
@@ -181,6 +180,8 @@ $("#ine-sin-fisico").addEventListener("change", () => {
   const sinIne = $("#ine-sin-fisico").checked;
   $("#bloque-foto-ine").style.display = sinIne ? "none" : "block";
   $("#bloque-ine-manual").style.display = sinIne ? "block" : "none";
+  actualizarPreguntaComplementaria();
+  actualizarResaltadoTitular();
 });
 $("#ine2-sin-fisico").addEventListener("change", () => {
   const sinIne = $("#ine2-sin-fisico").checked;
@@ -197,17 +198,21 @@ function resetearFormularioVisita() {
   $("#form-visita").reset();
   direccionSugerida = null;
   actualizarBloquesTipoLugar();
-  $("#bloque-membresia").style.display = "none";
-  $("#bloque-foto-membresia").style.display = "none";
+  $("#acordeon-titular").style.display = "none";
   $("#bloque-ine").style.display = "none";
   $("#bloque-foto-ine").style.display = "block";
   $("#bloque-ine-manual").style.display = "none";
-  $("#bloque-membresia-complementaria").style.display = "none";
-  $("#bloque-ine2").style.display = "none";
+  $("#pregunta-complementaria").style.display = "none";
+  $("#acordeon-complementaria").style.display = "none";
   $("#bloque-foto-ine2").style.display = "block";
   $("#bloque-ine2-manual").style.display = "none";
   $("#bloque-cita").style.display = "none";
   $("#bloque-prospecto").style.display = "none";
+  $("#campo-prospecto-nombre").style.display = "block";
+  $("#prospecto-celular").disabled = false;
+  $("#prospecto-correo").disabled = false;
+  $("#titulo-celular-prospecto").textContent = "Celular";
+  $("#titulo-correo-prospecto").textContent = "Correo electronico";
   $("#bloque-razon").style.display = "none";
   $("#bloque-probabilidad").style.display = "none";
   $("#bloque-extraordinaria").style.display = "none";
@@ -215,74 +220,9 @@ function resetearFormularioVisita() {
   $("#aviso-direccion-negocio").textContent = "";
   $("#previa-membresia").textContent = "";
   $("#previa-membresia2").textContent = "";
+  document.querySelectorAll(".campo-pendiente").forEach((el) => el.classList.remove("campo-pendiente"));
   $("#msg-visita").textContent = "";
   $("#msg-visita").className = "";
-}
-
-// ---------------------------------------------------------------------
-// Numero de membresia por plantilla: 6902 + codigo (40-49) + 000 + 8 digitos
-// unicos. El codigo se recuerda en este celular para no retecleaarlo cada
-// visita (normalmente no cambia en el dia).
-// ---------------------------------------------------------------------
-const LLAVE_PREFIJO_MEMBRESIA = "georecon_membresia_prefijo";
-
-function prellenarPrefijosMembresia() {
-  const guardado = localStorage.getItem(LLAVE_PREFIJO_MEMBRESIA) || "43";
-  $("#membresia-prefijo").value = guardado;
-  $("#membresia2-prefijo").value = guardado;
-  actualizarPreviaMembresia();
-  actualizarPreviaMembresia2();
-}
-
-function actualizarPreviaMembresia() {
-  const prefijo = $("#membresia-prefijo").value.trim();
-  const consecutivo = $("#membresia-consecutivo").value.trim();
-  const previa = $("#previa-membresia");
-
-  if (prefijo.length === 2 && consecutivo.length === 8) {
-    previa.textContent = `Numero completo: 6902${prefijo}000${consecutivo}`;
-  } else {
-    previa.textContent = "Completa el codigo (2 digitos) y el consecutivo (8 digitos).";
-  }
-}
-
-function actualizarPreviaMembresia2() {
-  const prefijo = $("#membresia2-prefijo").value.trim();
-  const consecutivo = $("#membresia2-consecutivo").value.trim();
-  const previa = $("#previa-membresia2");
-
-  if (prefijo.length === 2 && consecutivo.length === 8) {
-    previa.textContent = `Numero completo: 6902${prefijo}000${consecutivo}`;
-  } else if (!consecutivo) {
-    previa.textContent = "Opcional: dejalo vacio si no se entrego membresia complementaria.";
-  } else {
-    previa.textContent = "Completa el codigo (2 digitos) y el consecutivo (8 digitos).";
-  }
-}
-
-$("#membresia-prefijo").addEventListener("input", () => {
-  localStorage.setItem(LLAVE_PREFIJO_MEMBRESIA, $("#membresia-prefijo").value.trim());
-  actualizarPreviaMembresia();
-});
-$("#membresia-consecutivo").addEventListener("input", actualizarPreviaMembresia);
-$("#membresia2-prefijo").addEventListener("input", () => {
-  localStorage.setItem(LLAVE_PREFIJO_MEMBRESIA, $("#membresia2-prefijo").value.trim());
-  actualizarPreviaMembresia2();
-});
-$("#membresia2-consecutivo").addEventListener("input", actualizarPreviaMembresia2);
-
-function numeroMembresiaCompleto() {
-  const prefijo = $("#membresia-prefijo").value.trim();
-  const consecutivo = $("#membresia-consecutivo").value.trim();
-  if (prefijo.length !== 2 || consecutivo.length !== 8) return null;
-  return `6902${prefijo}000${consecutivo}`;
-}
-
-function numeroMembresiaComplementariaCompleto() {
-  const prefijo = $("#membresia2-prefijo").value.trim();
-  const consecutivo = $("#membresia2-consecutivo").value.trim();
-  if (prefijo.length !== 2 || consecutivo.length !== 8) return null;
-  return `6902${prefijo}000${consecutivo}`;
 }
 
 // ---------------------------------------------------------------------
@@ -308,10 +248,19 @@ $("#btn-guardar-visita").addEventListener("click", () => {
     msg.textContent = "Indica si es socio de la competencia (Si o No).";
     return;
   }
-  if (estatus === "V" && (!$("#prospecto-correo").value.trim() || !$("#prospecto-telefono").value.trim())) {
-    msg.className = "error";
-    msg.textContent = "Cuando la visita fue Vendida, el correo y el telefono del nuevo socio son obligatorios.";
-    return;
+  if (estatus === "V") {
+    const sinCelular = $("#prospecto-sin-celular").checked;
+    const sinCorreo = $("#prospecto-sin-correo").checked;
+    if (!sinCelular && !$("#prospecto-celular").value.trim()) {
+      msg.className = "error";
+      msg.textContent = "Cuando la visita fue Vendida, el celular del nuevo socio es obligatorio (o marca que no cuenta con celular).";
+      return;
+    }
+    if (!sinCorreo && !$("#prospecto-correo").value.trim()) {
+      msg.className = "error";
+      msg.textContent = "Cuando la visita fue Vendida, el correo del nuevo socio es obligatorio (o marca que no cuenta con correo).";
+      return;
+    }
   }
   if ((estatus === "V" || estatus === "SS")) {
     if (!valorRadio("tipo_membresia")) {
@@ -413,7 +362,7 @@ async function guardarVisita(lat, lon, precision) {
     p_numero_membresia: numeroMembresiaCompleto(),
     p_fecha_cita_programada: $("#visita-fecha-cita").value || null,
     p_prospecto_nombre: $("#prospecto-nombre").value || null,
-    p_prospecto_telefono: $("#prospecto-telefono").value || null,
+    p_prospecto_telefono: null, // campo retirado del formulario -- solo se usa celular + correo
     p_prospecto_celular: $("#prospecto-celular").value || null,
     p_prospecto_correo: $("#prospecto-correo").value || null,
     p_razon_no_afiliacion: valorRadio("razon"),

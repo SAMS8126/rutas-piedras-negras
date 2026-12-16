@@ -67,6 +67,16 @@
   .opciones-radio input { width: auto; }
   .seccion-visita { border-top: 2px solid #f3f4f6; padding-top: 12px; margin-top: 12px; }
   .seccion-visita h3 { font-size: 13.5px; color: var(--azul-osc); margin: 0 0 8px; }
+
+  .acordeon { border: 1px solid #e5e7eb; border-radius: 12px; margin: 14px 0; overflow: hidden; }
+  .acordeon-header { background: #f9fafb; padding: 11px 14px; font-size: 13.5px; font-weight: 700; color: var(--azul-osc); display: flex; align-items: center; gap: 8px; }
+  .acordeon-body { padding: 14px; }
+  .badge-obligatorio, .badge-opcional { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 99px; text-transform: uppercase; letter-spacing: .3px; }
+  .badge-obligatorio { background: #fee2e2; color: #991b1b; }
+  .badge-opcional { background: #e0f2fe; color: #075985; }
+  .campo-pendiente { background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 10px; }
+  .opcion-sin-dato { display: flex !important; align-items: center; gap: 6px; font-size: 12px !important; font-weight: 400 !important; color: var(--gris); margin-top: 6px; border-bottom: none !important; padding: 0 !important; }
+  .opcion-sin-dato input { width: auto; }
   #bloque-extraordinaria { display: none; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
   #bloque-extraordinaria label { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: #991b1b; }
   #btn-guardar-visita { width: 100%; padding: 13px; font-size: 15px; font-weight: 700; border: none; border-radius: 10px; background: var(--verde); color: #fff; cursor: pointer; }
@@ -307,81 +317,98 @@
       </div>
     </div>
 
-    <div id="bloque-membresia" class="campo-visita" style="display:none;">
-      <label>Tipo de membresia (principal)</label>
+    <div class="acordeon" id="acordeon-titular" style="display:none;">
+      <div class="acordeon-header">Datos del titular <span class="badge-obligatorio">Obligatorio</span></div>
+      <div class="acordeon-body">
+        <div class="campo-visita" id="campo-tipo-membresia">
+          <label>Tipo de membresia (principal)</label>
+          <div class="opciones-radio">
+            <label><input type="radio" name="tipo_membresia" value="CLUB" /> Club</label>
+            <label><input type="radio" name="tipo_membresia" value="PLUS" /> Plus</label>
+          </div>
+        </div>
+        <div class="campo-visita" id="campo-numero-membresia">
+          <label>Numero de membresia (principal)</label>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span style="font-weight:700; color:var(--azul-osc);">6902</span>
+            <input type="text" id="membresia-prefijo" maxlength="2" inputmode="numeric" placeholder="43" style="width:54px; text-align:center;" />
+            <span style="font-weight:700; color:var(--azul-osc);">000</span>
+            <input type="text" id="membresia-consecutivo" maxlength="8" inputmode="numeric" placeholder="12345678" style="flex:1; text-align:center;" />
+          </div>
+          <div id="previa-membresia" style="font-size:12px; color:var(--gris); margin-top:6px;"></div>
+        </div>
+
+        <div id="bloque-foto-membresia" class="campo-visita" style="display:none;">
+          <label>Foto de la membresia principal (opcional)</label>
+          <input type="file" id="visita-foto-membresia" accept="image/*" capture="environment" />
+        </div>
+
+        <div id="bloque-ine" style="display:none;">
+          <h3 style="font-size:13.5px; color:var(--azul-osc); margin:0 0 8px;">Identificacion (INE) del socio principal</h3>
+          <label style="display:flex; align-items:center; gap:8px; font-weight:400; margin-bottom:10px;">
+            <input type="checkbox" id="ine-sin-fisico" style="width:auto;" />
+            No cuenta con INE fisico en este momento
+          </label>
+          <div id="bloque-foto-ine">
+            <div class="campo-visita"><label>INE -- frente</label><input type="file" id="visita-foto-ine-frente" accept="image/*" capture="environment" /></div>
+            <div class="campo-visita"><label>INE -- reverso</label><input type="file" id="visita-foto-ine-reverso" accept="image/*" capture="environment" /></div>
+          </div>
+          <div id="bloque-ine-manual" class="campo-visita" style="display:none;">
+            <label>Datos de identificacion (a mano)</label>
+            <input type="text" id="ine-manual" placeholder="Nombre completo, CURP o lo que te haya proporcionado" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="campo-visita" id="pregunta-complementaria" style="display:none;">
+      <label>¿Deseas capturar tambien una membresia complementaria?</label>
       <div class="opciones-radio">
-        <label><input type="radio" name="tipo_membresia" value="CLUB" /> Club</label>
-        <label><input type="radio" name="tipo_membresia" value="PLUS" /> Plus</label>
-      </div>
-      <label style="margin-top:8px;">Numero de membresia (principal)</label>
-      <div style="display:flex; align-items:center; gap:6px;">
-        <span style="font-weight:700; color:var(--azul-osc);">6902</span>
-        <input type="text" id="membresia-prefijo" maxlength="2" inputmode="numeric" placeholder="43" style="width:54px; text-align:center;" />
-        <span style="font-weight:700; color:var(--azul-osc);">000</span>
-        <input type="text" id="membresia-consecutivo" maxlength="8" inputmode="numeric" placeholder="12345678" style="flex:1; text-align:center;" />
-      </div>
-      <div id="previa-membresia" style="font-size:12px; color:var(--gris); margin-top:6px;"></div>
-    </div>
-
-    <div id="bloque-foto-membresia" class="campo-visita" style="display:none;">
-      <label>Foto de la membresia principal (opcional)</label>
-      <input type="file" id="visita-foto-membresia" accept="image/*" capture="environment" />
-    </div>
-
-    <div id="bloque-ine" class="seccion-visita" style="display:none;">
-      <h3>Identificacion (INE) del socio principal</h3>
-      <label style="display:flex; align-items:center; gap:8px; font-weight:400; margin-bottom:10px;">
-        <input type="checkbox" id="ine-sin-fisico" style="width:auto;" />
-        No cuenta con INE fisico en este momento
-      </label>
-      <div id="bloque-foto-ine">
-        <div class="campo-visita"><label>INE -- frente</label><input type="file" id="visita-foto-ine-frente" accept="image/*" capture="environment" /></div>
-        <div class="campo-visita"><label>INE -- reverso</label><input type="file" id="visita-foto-ine-reverso" accept="image/*" capture="environment" /></div>
-      </div>
-      <div id="bloque-ine-manual" class="campo-visita" style="display:none;">
-        <label>Datos de identificacion (a mano)</label>
-        <input type="text" id="ine-manual" placeholder="Nombre completo, CURP o lo que te haya proporcionado" />
+        <label><input type="radio" name="tiene_complementaria" value="SI" /> Si</label>
+        <label><input type="radio" name="tiene_complementaria" value="NO" /> No</label>
       </div>
     </div>
 
-    <div id="bloque-membresia-complementaria" class="seccion-visita" style="display:none;">
-      <h3>Membresia complementaria (opcional -- solo si se entrego una)</h3>
-      <div class="campo-visita">
-        <label>Tipo de membresia (complementaria)</label>
-        <div class="opciones-radio">
-          <label><input type="radio" name="tipo_membresia_complementaria" value="CLUB" /> Club</label>
-          <label><input type="radio" name="tipo_membresia_complementaria" value="PLUS" /> Plus</label>
+    <div class="acordeon" id="acordeon-complementaria" style="display:none;">
+      <div class="acordeon-header">Datos del complementario <span class="badge-opcional">Opcional</span></div>
+      <div class="acordeon-body">
+        <div class="campo-visita">
+          <label>Tipo de membresia (complementaria)</label>
+          <div class="opciones-radio">
+            <label><input type="radio" name="tipo_membresia_complementaria" value="CLUB" /> Club</label>
+            <label><input type="radio" name="tipo_membresia_complementaria" value="PLUS" /> Plus</label>
+          </div>
         </div>
-      </div>
-      <div class="campo-visita">
-        <label>Numero de membresia (complementaria)</label>
-        <div style="display:flex; align-items:center; gap:6px;">
-          <span style="font-weight:700; color:var(--azul-osc);">6902</span>
-          <input type="text" id="membresia2-prefijo" maxlength="2" inputmode="numeric" placeholder="43" style="width:54px; text-align:center;" />
-          <span style="font-weight:700; color:var(--azul-osc);">000</span>
-          <input type="text" id="membresia2-consecutivo" maxlength="8" inputmode="numeric" placeholder="12345678" style="flex:1; text-align:center;" />
+        <div class="campo-visita">
+          <label>Numero de membresia (complementaria)</label>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span style="font-weight:700; color:var(--azul-osc);">6902</span>
+            <input type="text" id="membresia2-prefijo" maxlength="2" inputmode="numeric" placeholder="43" style="width:54px; text-align:center;" />
+            <span style="font-weight:700; color:var(--azul-osc);">000</span>
+            <input type="text" id="membresia2-consecutivo" maxlength="8" inputmode="numeric" placeholder="12345678" style="flex:1; text-align:center;" />
+          </div>
+          <div id="previa-membresia2" style="font-size:12px; color:var(--gris); margin-top:6px;"></div>
         </div>
-        <div id="previa-membresia2" style="font-size:12px; color:var(--gris); margin-top:6px;"></div>
-      </div>
-      <div class="campo-visita">
-        <label>Foto de la membresia complementaria (opcional)</label>
-        <input type="file" id="visita-foto-membresia2" accept="image/*" capture="environment" />
-      </div>
-    </div>
+        <div class="campo-visita">
+          <label>Foto de la membresia complementaria (opcional)</label>
+          <input type="file" id="visita-foto-membresia2" accept="image/*" capture="environment" />
+        </div>
 
-    <div id="bloque-ine2" class="seccion-visita" style="display:none;">
-      <h3>Identificacion (INE) del titular de la complementaria (si aplica)</h3>
-      <label style="display:flex; align-items:center; gap:8px; font-weight:400; margin-bottom:10px;">
-        <input type="checkbox" id="ine2-sin-fisico" style="width:auto;" />
-        No cuenta con INE fisico en este momento
-      </label>
-      <div id="bloque-foto-ine2">
-        <div class="campo-visita"><label>INE -- frente</label><input type="file" id="visita-foto-ine2-frente" accept="image/*" capture="environment" /></div>
-        <div class="campo-visita"><label>INE -- reverso</label><input type="file" id="visita-foto-ine2-reverso" accept="image/*" capture="environment" /></div>
-      </div>
-      <div id="bloque-ine2-manual" class="campo-visita" style="display:none;">
-        <label>Datos de identificacion (a mano)</label>
-        <input type="text" id="ine2-manual" placeholder="Nombre completo, CURP o lo que te haya proporcionado" />
+        <div id="bloque-ine2">
+          <h3 style="font-size:13.5px; color:var(--azul-osc); margin:0 0 8px;">Identificacion (INE) del titular de la complementaria</h3>
+          <label style="display:flex; align-items:center; gap:8px; font-weight:400; margin-bottom:10px;">
+            <input type="checkbox" id="ine2-sin-fisico" style="width:auto;" />
+            No cuenta con INE fisico en este momento
+          </label>
+          <div id="bloque-foto-ine2">
+            <div class="campo-visita"><label>INE -- frente</label><input type="file" id="visita-foto-ine2-frente" accept="image/*" capture="environment" /></div>
+            <div class="campo-visita"><label>INE -- reverso</label><input type="file" id="visita-foto-ine2-reverso" accept="image/*" capture="environment" /></div>
+          </div>
+          <div id="bloque-ine2-manual" class="campo-visita" style="display:none;">
+            <label>Datos de identificacion (a mano)</label>
+            <input type="text" id="ine2-manual" placeholder="Nombre completo, CURP o lo que te haya proporcionado" />
+          </div>
+        </div>
       </div>
     </div>
 
@@ -392,10 +419,17 @@
 
     <div id="bloque-prospecto" class="seccion-visita" style="display:none;">
       <h3 id="titulo-bloque-prospecto">Datos del prospecto</h3>
-      <div class="campo-visita"><label>Nombre</label><input type="text" id="prospecto-nombre" /></div>
-      <div class="campo-visita"><label>Telefono</label><input type="tel" id="prospecto-telefono" /></div>
-      <div class="campo-visita"><label>Celular</label><input type="tel" id="prospecto-celular" /></div>
-      <div class="campo-visita"><label id="titulo-correo-prospecto">Correo electronico</label><input type="email" id="prospecto-correo" /></div>
+      <div class="campo-visita" id="campo-prospecto-nombre"><label>Nombre</label><input type="text" id="prospecto-nombre" /></div>
+      <div class="campo-visita">
+        <label id="titulo-celular-prospecto">Celular</label>
+        <input type="tel" id="prospecto-celular" />
+        <label class="opcion-sin-dato"><input type="checkbox" id="prospecto-sin-celular" /> No cuenta con celular</label>
+      </div>
+      <div class="campo-visita">
+        <label id="titulo-correo-prospecto">Correo electronico</label>
+        <input type="email" id="prospecto-correo" />
+        <label class="opcion-sin-dato"><input type="checkbox" id="prospecto-sin-correo" /> No cuenta con correo electronico</label>
+      </div>
     </div>
 
     <div id="bloque-razon" class="seccion-visita" style="display:none;">
@@ -442,7 +476,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-config.js"></script>
 <script src="asociado.js?v=6"></script>
-<script src="visita.js?v=10"></script>
+<script src="visita.js?v=11"></script>
+<script src="visita-membresia.js?v=1"></script>
 <script src="finalizar.js?v=2"></script>
 <script src="incentivo.js?v=1"></script>
 </body>
