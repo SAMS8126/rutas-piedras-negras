@@ -409,6 +409,7 @@ async function guardarVisita(lat, lon, precision) {
   setTimeout(async () => {
     resetearFormularioVisita();
     $("#visita-colonia").value = coloniaActual || "";
+    preseleccionarTipoLugarSegunAsignacion();
     await actualizarContadorVisitas();
     buscarDireccionPorGps();
   }, 1200);
