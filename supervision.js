@@ -226,8 +226,7 @@ function pintarTabla(filas) {
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td>${f.numero_empleado}</td>
-      <td>${f.nombre}</td>
-      <td>${f.ruta_id || "-"}</td>
+      <td class="col-nombre" title="${f.nombre}">${f.nombre}</td>
       <td>${f.colonia}</td>
       <td>${f.turno}</td>
       <td>${hora}</td>

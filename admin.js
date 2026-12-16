@@ -569,11 +569,13 @@ $("#btn-consultar").addEventListener("click", async () => {
   const vacio = $("#vacio-asignaciones");
   const tabla = $("#tabla-asignaciones");
   const cuerpo = $("#cuerpo-asignaciones");
+  const cajaSinAsignar = $("#caja-sin-asignar");
 
   if (!fecha) {
     vacio.style.display = "block";
     vacio.textContent = "Elige una fecha primero.";
     tabla.style.display = "none";
+    cajaSinAsignar.style.display = "none";
     return;
   }
 
@@ -588,6 +590,7 @@ $("#btn-consultar").addEventListener("click", async () => {
     vacio.style.display = "block";
     vacio.textContent = "Error al consultar: " + error.message;
     tabla.style.display = "none";
+    cajaSinAsignar.style.display = "none";
     return;
   }
 
@@ -595,46 +598,77 @@ $("#btn-consultar").addEventListener("click", async () => {
     vacio.style.display = "block";
     vacio.textContent = "No hay asignaciones guardadas para esa fecha.";
     tabla.style.display = "none";
+  } else {
+    vacio.style.display = "none";
+    tabla.style.display = "table";
+    cuerpo.innerHTML = "";
+
+    const ETIQUETA_TIPO = { cambaceo: "Cambaceo", modulo: "Módulo", operadora: "Operadora" };
+
+    data.forEach((fila) => {
+      const tr = document.createElement("tr");
+      const nombre = fila.empleados ? fila.empleados.nombre_completo : "(empleado no encontrado)";
+      const tipo = ETIQUETA_TIPO[fila.tipo_asignacion] || fila.tipo_asignacion;
+      const detalle = fila.rutas_catalogo
+        ? `${fila.rutas_catalogo.colonia} (Turno ${fila.rutas_catalogo.turno})`
+        : fila.lugar_nombre || "-";
+      tr.innerHTML = `
+        <td>${fila.numero_empleado}</td>
+        <td>${nombre}</td>
+        <td>${tipo}</td>
+        <td>${detalle}</td>
+        <td><button class="eliminar" data-id="${fila.id}">Eliminar</button></td>
+      `;
+      cuerpo.appendChild(tr);
+    });
+
+    cuerpo.querySelectorAll(".eliminar").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!confirm("Seguro que quieres eliminar esta asignacion?")) return;
+        const { error: errDel } = await sb
+          .from("asignaciones_diarias")
+          .update({ eliminada: true })
+          .eq("id", btn.dataset.id);
+        if (errDel) {
+          alert("No se pudo eliminar: " + errDel.message);
+          return;
+        }
+        $("#btn-consultar").click();
+      });
+    });
+  }
+
+  await mostrarAsociadosSinAsignar(fecha, data || []);
+});
+
+// Compara el catalogo completo de empleados activos contra quien ya tiene
+// algo asignado ese dia -- lo que sobra son los que se te paso asignar.
+async function mostrarAsociadosSinAsignar(fecha, asignacionesDelDia) {
+  const caja = $("#caja-sin-asignar");
+  const { data: empleadosActivos, error } = await sb
+    .from("empleados")
+    .select("numero_empleado, nombre_completo")
+    .eq("activo", true)
+    .order("nombre_completo", { ascending: true });
+
+  if (error) {
+    caja.style.display = "none";
     return;
   }
 
-  vacio.style.display = "none";
-  tabla.style.display = "table";
-  cuerpo.innerHTML = "";
+  const yaAsignados = new Set(asignacionesDelDia.map((a) => a.numero_empleado));
+  const sinAsignar = (empleadosActivos || []).filter((e) => !yaAsignados.has(e.numero_empleado));
 
-  const ETIQUETA_TIPO = { cambaceo: "Cambaceo", modulo: "Módulo", operadora: "Operadora" };
+  if (sinAsignar.length === 0) {
+    caja.style.display = "none";
+    return;
+  }
 
-  data.forEach((fila) => {
-    const tr = document.createElement("tr");
-    const nombre = fila.empleados ? fila.empleados.nombre_completo : "(empleado no encontrado)";
-    const tipo = ETIQUETA_TIPO[fila.tipo_asignacion] || fila.tipo_asignacion;
-    const detalle = fila.rutas_catalogo
-      ? `${fila.rutas_catalogo.colonia} (Turno ${fila.rutas_catalogo.turno})`
-      : fila.lugar_nombre || "-";
-    tr.innerHTML = `
-      <td>${fila.numero_empleado}</td>
-      <td>${nombre}</td>
-      <td>${tipo}</td>
-      <td>${detalle}</td>
-      <td><button class="eliminar" data-id="${fila.id}">Eliminar</button></td>
-    `;
-    cuerpo.appendChild(tr);
-  });
-
-  cuerpo.querySelectorAll(".eliminar").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      if (!confirm("Seguro que quieres eliminar esta asignacion?")) return;
-      const { error: errDel } = await sb
-        .from("asignaciones_diarias")
-        .update({ eliminada: true })
-        .eq("id", btn.dataset.id);
-      if (errDel) {
-        alert("No se pudo eliminar: " + errDel.message);
-        return;
-      }
-      $("#btn-consultar").click();
-    });
-  });
-});
+  caja.style.display = "block";
+  $("#conteo-sin-asignar").textContent = sinAsignar.length;
+  $("#lista-sin-asignar").innerHTML = sinAsignar
+    .map((e) => `${e.nombre_completo} (${e.numero_empleado})`)
+    .join(" &nbsp;|&nbsp; ");
+}
 
 verificarSesion();

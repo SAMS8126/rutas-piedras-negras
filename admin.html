@@ -187,12 +187,17 @@
       </thead>
       <tbody id="cuerpo-asignaciones"></tbody>
     </table>
+
+    <div id="caja-sin-asignar" style="display:none; margin-top:16px; background:#fef2f2; border:1px solid #fecaca; border-radius:10px; padding:12px 14px;">
+      <strong style="color:var(--rojo); font-size:13px;">Asociados activos sin asignación para esta fecha (<span id="conteo-sin-asignar"></span>):</strong>
+      <div id="lista-sin-asignar" style="margin-top:8px; font-size:13px; color:#991b1b; line-height:1.6;"></div>
+    </div>
   </div>
 
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-config.js"></script>
-<script src="admin.js?v=7"></script>
+<script src="admin.js?v=8"></script>
 </body>
 </html>
