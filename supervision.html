@@ -89,6 +89,36 @@
   </div>
 
   <div class="tarjeta">
+    <h2>Cobertura del catalogo de rutas (893)</h2>
+    <p style="font-size:12.5px; color:var(--gris); margin-top:-6px;">
+      Marca una ruta como <b>finalizada</b> cuando ya quedo completamente trabajada y no se debe volver a asignar.
+      En cuanto la marques, deja de aparecer en el panel de Asignaciones.
+    </p>
+    <div id="resumen-cobertura" style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;"></div>
+    <div class="fila-form">
+      <div>
+        <label>Buscar por colonia o ID de ruta</label>
+        <input id="cob-colonia" type="text" placeholder="Ej. Lindavista" />
+      </div>
+      <div>
+        <label>Estado</label>
+        <select id="cob-estado">
+          <option value="">Todas</option>
+          <option value="PENDIENTE">Pendientes</option>
+          <option value="FINALIZADA">Finalizadas</option>
+        </select>
+      </div>
+    </div>
+    <div id="vacio-cobertura" style="color:var(--gris); font-size:13px;">Cargando catalogo...</div>
+    <table id="tabla-cobertura" style="display:none;">
+      <thead>
+        <tr><th>Ruta</th><th>Colonia</th><th>Turno</th><th>Estado</th><th>Finalizada el</th><th></th></tr>
+      </thead>
+      <tbody id="cuerpo-cobertura"></tbody>
+    </table>
+  </div>
+
+  <div class="tarjeta">
     <h2>Filtros</h2>
     <div class="fila-form">
       <div>
@@ -142,5 +172,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-config.js"></script>
 <script src="supervision.js?v=5"></script>
+<script src="supervision-cobertura.js?v=1"></script>
 </body>
 </html>

@@ -71,6 +71,7 @@ async function intentarMostrarPanel() {
   btnLogout.style.display = "inline-block";
   cargarRutasEnDatalist();
   cargarEmpleadosEnDatalist();
+  cargarRutasFinalizadasSet();
 }
 
 // ---------------------------------------------------------------------
@@ -392,6 +393,7 @@ async function cargarRutasEnDatalist() {
     .from("rutas_catalogo")
     .select("ruta_id, colonia, turno")
     .eq("activa", true)
+    .eq("finalizada", false)
     .order("colonia", { ascending: true });
 
   if (error) {
@@ -419,9 +421,25 @@ async function cargarRutasEnDatalist() {
 // 3) Asignar actividad a un empleado: cambaceo / modulo / operadora
 // ---------------------------------------------------------------------
 
+// Rutas que el admin ya marco como "finalizadas" para siempre desde el
+// panel de Cobertura (Supervision, etapa17) -- se excluyen de aqui para que
+// no se puedan volver a asignar por accidente.
+let rutasFinalizadasSet = new Set();
+
+async function cargarRutasFinalizadasSet() {
+  const { data, error } = await sb.from("rutas_catalogo").select("ruta_id").eq("finalizada", true);
+  if (error) {
+    console.error("No se pudo cargar las rutas finalizadas:", error.message);
+    return;
+  }
+  rutasFinalizadasSet = new Set((data || []).map((r) => r.ruta_id));
+  actualizarRutasDelDia();
+}
+
 // Rellena el <select> de rutas sugeridas con las que indice_rutas.json
 // trae agendadas para la fecha elegida (misma fuente que usa el asociado
-// en la mini-app publica -- el Plan Semanal de Cambaceo por Anillos).
+// en la mini-app publica -- el Plan Semanal de Cambaceo por Anillos),
+// quitando las que ya se marcaron como finalizadas en Cobertura.
 function actualizarRutasDelDia() {
   const selectRutas = $("#asig-ruta-select");
   const aviso = $("#aviso-rutas-dia");
@@ -437,12 +455,14 @@ function actualizarRutasDelDia() {
   }
 
   const fechaTxt = isoADiaMesAnio(fecha);
-  const rutasDelDia = INDICE_RUTAS.filter((r) => r.fecha_programada === fechaTxt);
+  const rutasDelDia = INDICE_RUTAS
+    .filter((r) => r.fecha_programada === fechaTxt)
+    .filter((r) => !rutasFinalizadasSet.has(r.ruta_id));
 
   if (rutasDelDia.length === 0) {
     selectRutas.innerHTML = `<option value="">Sin rutas agendadas para esta fecha</option>`;
     aviso.className = "mensaje error";
-    aviso.textContent = "No hay rutas agendadas para esa fecha en el Plan Semanal. Usa 'buscar en todo el catalogo' si necesitas asignar una ruta fuera de calendario.";
+    aviso.textContent = "No hay rutas disponibles para esa fecha en el Plan Semanal (o ya estan todas finalizadas). Usa 'buscar en todo el catalogo' si necesitas asignar una ruta fuera de calendario.";
     return;
   }
 

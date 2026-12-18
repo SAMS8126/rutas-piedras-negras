@@ -48,6 +48,10 @@ async function intentarMostrarPanel() {
   cargarNotificacionesFinalizadas();
   if (intervaloNotificaciones) clearInterval(intervaloNotificaciones);
   intervaloNotificaciones = setInterval(cargarNotificacionesFinalizadas, 30000);
+
+  // Definida en supervision-cobertura.js (carga despues de este archivo).
+  // Mismo patron defensivo que incentivos.js usa con incentivos-calculadora.js.
+  if (typeof iniciarCoberturaRutas === "function") iniciarCoberturaRutas();
 }
 
 function mostrarLogin() {
