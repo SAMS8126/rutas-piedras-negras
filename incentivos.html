@@ -47,6 +47,31 @@
   #mensaje-manual { font-size: 13px; margin-top: 8px; min-height: 16px; }
   #mensaje-manual.ok { color: var(--verde); }
   #mensaje-manual.error { color: var(--rojo); }
+
+  .botones-calc { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .btn-sim { background: #fff; color: var(--ambar); border: 1px solid var(--ambar); }
+  .btn-calc { background: var(--azul); color: #fff; }
+  .botones-calc button { padding: 10px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 16px; overflow-y: auto; }
+  .modal-caja { background: #fff; border-radius: 12px; padding: 18px; max-width: 480px; width: 100%; max-height: 92vh; overflow-y: auto; }
+  .modal-caja h3 { margin: 0 0 4px; font-size: 16px; color: var(--azul-osc); }
+  .modal-caja p.nota { font-size: 12.5px; color: var(--gris); margin-top: 0; }
+  .modal-caja .campo { margin-bottom: 10px; }
+  .modal-caja .campo label { font-size: 12px; color: var(--gris); margin-bottom: 4px; }
+  .modal-caja .campo input[type=text], .modal-caja .campo input[type=number], .modal-caja .campo input[type=date] { width: 100%; }
+  .fila-check { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .fila-check input { width: auto; }
+  .caja-resultado { background: #eef3fb; border-radius: 10px; padding: 12px; font-size: 13.5px; margin: 10px 0; }
+  .caja-resultado b.total { font-size: 18px; color: var(--verde); display: block; margin-top: 6px; }
+  .modal-botones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+  .modal-botones button.secundario { background: #f3f4f6; color: #374151; }
+  .modal-botones button { border: none; border-radius: 8px; padding: 10px 16px; font-weight: 700; cursor: pointer; }
+
+  table.tabla-capturas { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+  table.tabla-capturas th, table.tabla-capturas td { border-bottom: 1px solid #eee; padding: 6px 8px; text-align: left; }
+  table.tabla-capturas td.num { text-align: right; }
+  table.tabla-capturas button.btn-borrar { background: none; border: none; color: var(--rojo); cursor: pointer; font-size: 12px; }
 </style>
 </head>
 <body>
@@ -110,10 +135,81 @@
     <div id="mensaje-manual"></div>
   </div>
 
+  <div class="tarjeta">
+    <h2>Calculadora de incentivos (piloto)</h2>
+    <p style="font-size:12.5px; color:var(--gris); margin-top:-6px;">
+      Primero prueba el <b>Simulador</b> (no guarda nada, es solo para demostrar que la formula calcula bien).
+      Cuando este autorizado el piloto, usa la <b>Calculadora</b> para capturar el resultado real de la semana de
+      cada asociado -- se guarda y queda listo para exportar a XLS, imprimir y firmar.
+    </p>
+    <div class="botones-calc">
+      <button type="button" class="btn-sim" id="btn-abrir-simulador">Simulador</button>
+      <button type="button" class="btn-calc" id="btn-abrir-calculadora">Calculadora</button>
+    </div>
+
+    <div class="fila-form">
+      <div>
+        <label>Semana a exportar</label>
+        <select id="select-semana-export"></select>
+      </div>
+      <div style="flex: 0;">
+        <button class="accion" id="btn-exportar-xls">Exportar XLS</button>
+      </div>
+    </div>
+    <div id="vacio-capturas" style="color:var(--gris); font-size:13px;">Cargando capturas...</div>
+    <table class="tabla-capturas" id="tabla-capturas" style="display:none;">
+      <thead><tr><th>Asociado</th><th>Club</th><th>Plus</th><th>Objetivo</th><th>Incentivo</th><th></th></tr></thead>
+      <tbody id="cuerpo-tabla-capturas"></tbody>
+    </table>
+  </div>
+
 </main>
 
+<datalist id="lista-empleados-calc"></datalist>
+
+<!-- Modal: Simulador (sandbox, no toca la base de datos) -->
+<div class="modal-overlay" id="modal-simulador">
+  <div class="modal-caja">
+    <h3>Simulador de incentivo</h3>
+    <p class="nota">Escribe cualquier escenario hipotetico. Nada de esto se guarda.</p>
+    <div class="campo"><label>Membresias Club</label><input type="number" min="0" id="sim-club" value="0" /></div>
+    <div class="campo"><label>Membresias Plus</label><input type="number" min="0" id="sim-plus" value="0" /></div>
+    <div class="campo"><label>Objetivo personal (membresias)</label><input type="number" min="0" id="sim-objetivo" value="0" /></div>
+    <div class="fila-check"><input type="checkbox" id="sim-grupal" /><label for="sim-grupal" style="margin:0;">Meta grupal autorizada esta semana</label></div>
+    <div class="caja-resultado" id="sim-resultado"></div>
+    <div class="modal-botones">
+      <button type="button" class="secundario" id="btn-cerrar-simulador">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Calculadora real (prellenada con datos reales, se guarda) -->
+<div class="modal-overlay" id="modal-calculadora">
+  <div class="modal-caja">
+    <h3>Calculadora de incentivo</h3>
+    <p class="nota">Elige al asociado y la semana; los campos se prellenan con sus datos reales y la meta grupal ya capturada arriba. Puedes ajustarlos antes de guardar.</p>
+    <div class="campo"><label>Asociado</label><input type="text" id="calc-empleado" list="lista-empleados-calc" placeholder="Escribe el nombre..." /></div>
+    <div class="campo"><label>Semana (cualquier dia de esa semana)</label><input type="date" id="calc-fecha" /></div>
+    <div class="modal-botones" style="justify-content:flex-start; margin-top:0;">
+      <button type="button" class="secundario" id="btn-cargar-reales">Cargar datos reales</button>
+    </div>
+    <div class="campo"><label>Membresias Club</label><input type="number" min="0" id="calc-club" value="0" /></div>
+    <div class="campo"><label>Membresias Plus</label><input type="number" min="0" id="calc-plus" value="0" /></div>
+    <div class="campo"><label>Objetivo personal (membresias)</label><input type="number" min="0" id="calc-objetivo" value="0" /></div>
+    <div class="fila-check"><input type="checkbox" id="calc-grupal" /><label for="calc-grupal" style="margin:0;">Meta grupal autorizada esta semana</label></div>
+    <div class="caja-resultado" id="calc-resultado"></div>
+    <div id="calc-mensaje" style="font-size:13px; min-height:16px;"></div>
+    <div class="modal-botones">
+      <button type="button" class="secundario" id="btn-cerrar-calculadora">Cerrar</button>
+      <button type="button" class="btn-calc" id="btn-guardar-captura">Guardar captura</button>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="supabase-config.js"></script>
 <script src="incentivos.js?v=4"></script>
+<script src="incentivos-calculadora.js?v=1"></script>
 </body>
 </html>

@@ -52,6 +52,11 @@ async function intentarMostrarPanel() {
 
   cargarObjetivosPendientes();
   cargarResumenGrupal();
+
+  // Definida en incentivos-calculadora.js (carga despues de este archivo).
+  // Se llama de forma defensiva para no acoplar los 2 archivos en orden
+  // estricto -- mismo patron que asociado.js usa con incentivo.js/visita.js.
+  if (typeof iniciarCalculadoraIncentivos === "function") iniciarCalculadoraIncentivos();
 }
 
 function mostrarLogin() {
