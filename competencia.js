@@ -1,0 +1,235 @@
+// GEORECON 2.0 - Captura de precios de competencia + comparativo automatico.
+// Mismo patron que registrodecartas.js: identificacion por numero de empleado
+// (sin login fuerte), pensado para capturarse desde el celular en campo.
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = (sel) => document.querySelector(sel);
+
+const pantallaNumero = $("#pantalla-numero");
+const pantallaPrincipal = $("#pantalla-principal");
+
+let numeroEmpleadoActual = null;
+
+// ---------------------------------------------------------------------
+// Paso 1: identificarse con el numero de empleado (solo para auditoria,
+// igual criterio que el resto de GEORECON -- no es autenticacion fuerte).
+// ---------------------------------------------------------------------
+$("#btn-entrar").addEventListener("click", entrar);
+$("#numero-empleado").addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter") entrar();
+});
+
+function entrar() {
+  const numero = $("#numero-empleado").value.trim();
+  const errorBox = $("#numero-error");
+  errorBox.textContent = "";
+
+  if (!numero) {
+    errorBox.textContent = "Escribe tu numero de empleado.";
+    return;
+  }
+
+  numeroEmpleadoActual = numero;
+  pantallaNumero.style.display = "none";
+  pantallaPrincipal.style.display = "block";
+  $("#quien-captura").innerHTML =
+    `Capturando como empleado <strong>${numeroEmpleadoActual}</strong> &middot; ` +
+    `<button type="button" id="btn-cambiar-numero">cambiar</button>`;
+  $("#btn-cambiar-numero").addEventListener("click", () => {
+    numeroEmpleadoActual = null;
+    pantallaPrincipal.style.display = "none";
+    pantallaNumero.style.display = "block";
+    $("#numero-empleado").value = "";
+  });
+
+  cargarArticulosConocidos();
+  cargarComparativo();
+}
+
+// ---------------------------------------------------------------------
+// Autocompletar de articulos ya capturados (para no escribir "Jalapeno"
+// una vez distinto cada vez y que el comparativo no los trate como cosas
+// diferentes).
+// ---------------------------------------------------------------------
+async function cargarArticulosConocidos() {
+  const { data, error } = await sb
+    .from("capturas_competencia")
+    .select("articulo")
+    .eq("activa", true);
+
+  if (error || !data) return;
+
+  const articulos = [...new Set(data.map((f) => f.articulo))].sort();
+  const datalist = $("#lista-articulos");
+  datalist.innerHTML = articulos.map((a) => `<option value="${escaparHtml(a)}"></option>`).join("");
+}
+
+// ---------------------------------------------------------------------
+// Guardar una captura nueva
+// ---------------------------------------------------------------------
+$("#btn-guardar-captura").addEventListener("click", guardarCaptura);
+
+async function guardarCaptura() {
+  const msg = $("#msg-captura");
+  msg.className = "";
+  msg.textContent = "";
+
+  const tienda = $("#c-tienda").value.trim();
+  const articulo = $("#c-articulo").value.trim();
+  const marca = $("#c-marca").value.trim();
+  const piezas = parseFloat($("#c-piezas").value);
+  const presentacion = parseFloat($("#c-presentacion").value);
+  const unidad = $("#c-unidad").value;
+  const precio = parseFloat($("#c-precio").value);
+  const notas = $("#c-notas").value.trim();
+
+  if (!tienda || !articulo) {
+    msg.className = "error";
+    msg.textContent = "Falta la tienda o el articulo.";
+    return;
+  }
+  if (!(piezas > 0) || !(presentacion > 0) || !(precio > 0)) {
+    msg.className = "error";
+    msg.textContent = "Piezas, presentacion y precio deben ser numeros mayores a 0.";
+    return;
+  }
+
+  $("#btn-guardar-captura").disabled = true;
+
+  const { error } = await sb.rpc("registrar_captura_competencia", {
+    p_numero_empleado: numeroEmpleadoActual,
+    p_articulo: articulo,
+    p_marca: marca || null,
+    p_tienda: tienda,
+    p_piezas_por_paquete: piezas,
+    p_presentacion: presentacion,
+    p_unidad: unidad,
+    p_precio: precio,
+    p_notas: notas || null,
+  });
+
+  $("#btn-guardar-captura").disabled = false;
+
+  if (error) {
+    msg.className = "error";
+    msg.textContent = error.message;
+    return;
+  }
+
+  msg.className = "ok";
+  msg.textContent = `Guardado: ${tienda} - ${articulo}.`;
+
+  // Dejamos el articulo/tienda por si va a capturar la siguiente competencia
+  // del mismo producto, solo limpiamos los numeros.
+  $("#c-marca").value = "";
+  $("#c-piezas").value = "";
+  $("#c-presentacion").value = "";
+  $("#c-precio").value = "";
+  $("#c-notas").value = "";
+
+  cargarArticulosConocidos();
+  cargarComparativo();
+}
+
+// ---------------------------------------------------------------------
+// Comparativo automatico: trae el resultado ya calculado por la funcion
+// comparativo_competencia() (toda la "magia" vive en el SQL, aqui solo
+// se agrupa por articulo para pintarlo).
+// ---------------------------------------------------------------------
+$("#btn-refrescar").addEventListener("click", cargarComparativo);
+
+async function cargarComparativo() {
+  const vacio = $("#vacio-comparativo");
+  const cuerpo = $("#cuerpo-comparativo");
+  vacio.style.display = "block";
+  vacio.textContent = "Cargando...";
+  cuerpo.innerHTML = "";
+
+  const { data, error } = await sb.rpc("comparativo_competencia");
+
+  if (error) {
+    vacio.textContent = `No se pudo cargar el comparativo: ${error.message}`;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    vacio.textContent =
+      "Todavia no hay suficientes capturas para comparar (se necesita Sam's Club + al menos " +
+      "una tienda mas del mismo articulo).";
+    return;
+  }
+
+  vacio.style.display = "none";
+
+  const porArticulo = new Map();
+  for (const fila of data) {
+    if (!porArticulo.has(fila.articulo)) porArticulo.set(fila.articulo, []);
+    porArticulo.get(fila.articulo).push(fila);
+  }
+
+  cuerpo.innerHTML = [...porArticulo.entries()]
+    .map(([articulo, filas]) => renderGrupoArticulo(articulo, filas))
+    .join("");
+}
+
+function renderGrupoArticulo(articulo, filas) {
+  const ref = filas[0];
+  const filasHtml = filas
+    .map((f) => {
+      const claseDiferenciaPieza = f.diferencia_pieza > 0 ? "mas-caro" : f.diferencia_pieza < 0 ? "mas-barato" : "";
+      const claseDiferenciaPaquete = f.diferencia_paquete > 0 ? "mas-caro" : f.diferencia_paquete < 0 ? "mas-barato" : "";
+      return `
+        <tr>
+          <td>${escaparHtml(f.tienda_competencia)}${f.marca_competencia ? ` (${escaparHtml(f.marca_competencia)})` : ""}</td>
+          <td class="num">${formatoMoneda(f.precio_paquete_competencia)}</td>
+          <td class="num">${f.piezas_competencia} &times; ${f.presentacion_competencia}</td>
+          <td class="num">${formatoMoneda(f.precio_pieza_equivalente)}</td>
+          <td class="num ${claseDiferenciaPieza}">${formatoDiferencia(f.diferencia_pieza)}</td>
+          <td class="num">${formatoMoneda(f.precio_paquete_equivalente)}</td>
+          <td class="num ${claseDiferenciaPaquete}">${formatoDiferencia(f.diferencia_paquete)}</td>
+        </tr>`;
+    })
+    .join("");
+
+  return `
+    <div class="grupo-articulo">
+      <h3>${escaparHtml(articulo)}</h3>
+      <div class="ref">
+        Referencia Sam's Club${ref.marca_referencia ? ` (${escaparHtml(ref.marca_referencia)})` : ""}:
+        ${ref.piezas_referencia} pieza(s) de ${ref.presentacion_referencia} ${ref.unidad_referencia} &middot;
+        paquete ${formatoMoneda(ref.precio_paquete_referencia)} &middot;
+        pieza ${formatoMoneda(ref.precio_pieza_referencia)}
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Competencia</th>
+            <th>Precio real</th>
+            <th>Piezas &times; present.</th>
+            <th>Pieza equiv.</th>
+            <th>Dif. pieza</th>
+            <th>Paquete equiv.</th>
+            <th>Dif. paquete</th>
+          </tr>
+        </thead>
+        <tbody>${filasHtml}</tbody>
+      </table>
+    </div>`;
+}
+
+function formatoMoneda(valor) {
+  if (valor === null || valor === undefined) return "-";
+  return `$${Number(valor).toFixed(2)}`;
+}
+
+function formatoDiferencia(valor) {
+  if (valor === null || valor === undefined) return "-";
+  const signo = valor > 0 ? "+" : "";
+  return `${signo}$${Number(valor).toFixed(2)}`;
+}
+
+function escaparHtml(texto) {
+  const div = document.createElement("div");
+  div.textContent = texto ?? "";
+  return div.innerHTML;
+}

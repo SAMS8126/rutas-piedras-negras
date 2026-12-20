@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>GEORECON | Precios de Competencia</title>
+<style>
+  :root { --azul: #004F9F; --azul-osc: #003b78; --verde: #16a34a; --rojo: #dc2626; --gris: #6b7280; --ambar: #b45309; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; min-height: 100%; font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: #f3f4f6; }
+  header { background: var(--azul); color: #fff; padding: 14px 16px; }
+  header h1 { margin: 0; font-size: 17px; }
+  header p { margin: 4px 0 0; font-size: 12px; opacity: .9; }
+  header a { color: #fff; font-size: 12.5px; opacity: .9; }
+
+  #pantalla-numero, #pantalla-principal { max-width: 720px; margin: 0 auto; }
+  #pantalla-principal { display: none; }
+
+  .caja { padding: 16px; }
+  input[type=text], input[type=number], select, textarea {
+    width: 100%; padding: 11px; font-size: 15px; border: 1px solid #d1d5db; border-radius: 10px;
+  }
+  #numero-empleado { border: 2px solid var(--azul); text-align: center; font-size: 18px; }
+  .btn { width: 100%; padding: 13px; font-size: 15px; font-weight: 700; border: none; border-radius: 10px; cursor: pointer; margin-top: 8px; }
+  .btn-primario { background: var(--azul); color: #fff; }
+  .btn-verde { background: var(--verde); color: #fff; }
+  .btn-secundario { background: #eef3fb; color: var(--azul); }
+  #numero-error { color: var(--rojo); font-size: 13px; margin-top: 8px; min-height: 16px; text-align: center; }
+
+  .tarjeta { background: #fff; border-radius: 12px; padding: 16px; margin: 12px 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .tarjeta h2 { margin-top: 0; font-size: 15px; color: var(--azul-osc); }
+  .campo { margin-bottom: 12px; }
+  .campo label { display: block; font-size: 12.5px; color: var(--gris); margin-bottom: 4px; font-weight: 600; }
+  .fila-2 { display: flex; gap: 10px; }
+  .fila-2 > div { flex: 1; }
+
+  #msg-captura { font-size: 13px; margin-top: 8px; min-height: 16px; }
+  #msg-captura.ok { color: var(--verde); }
+  #msg-captura.error { color: var(--rojo); }
+
+  #quien-captura { font-size: 12px; color: var(--gris); padding: 0 16px; }
+  #quien-captura button { background: none; border: none; color: var(--azul); font-size: 12px; cursor: pointer; text-decoration: underline; padding: 0; }
+
+  .grupo-articulo { margin-bottom: 18px; }
+  .grupo-articulo h3 { font-size: 14px; color: var(--azul-osc); margin: 0 0 4px; }
+  .grupo-articulo .ref { font-size: 12px; color: var(--gris); margin-bottom: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid #eee; }
+  th { color: var(--gris); font-weight: 600; font-size: 11.5px; text-transform: uppercase; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .mas-caro { color: var(--rojo); font-weight: 700; }
+  .mas-barato { color: var(--verde); font-weight: 700; }
+  #vacio-comparativo { color: var(--gris); font-size: 13.5px; padding: 8px 0; }
+  .nota-formula { font-size: 11.5px; color: var(--gris); margin-top: 10px; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>&#128202; GEORECON | Precios de Competencia</h1>
+  <p>Captura precio/presentacion de competencia y el sistema calcula la equivalencia</p>
+</header>
+
+<div id="pantalla-numero">
+  <div class="caja">
+    <label for="numero-empleado">Tu numero de empleado</label>
+    <input id="numero-empleado" type="text" inputmode="numeric" placeholder="Ej. 12345678" autocomplete="off" />
+    <button class="btn btn-primario" id="btn-entrar">Entrar</button>
+    <div id="numero-error"></div>
+  </div>
+</div>
+
+<div id="pantalla-principal">
+  <div id="quien-captura"></div>
+
+  <div class="tarjeta">
+    <h2>Capturar precio de competencia</h2>
+    <div class="campo">
+      <label>Tienda</label>
+      <input id="c-tienda" list="lista-tiendas" placeholder="Ej. Sam's Club, City Club, HEB..." autocomplete="off" />
+      <datalist id="lista-tiendas">
+        <option value="Sam's Club"></option>
+        <option value="City Club"></option>
+        <option value="HEB"></option>
+      </datalist>
+    </div>
+    <div class="campo">
+      <label>Articulo</label>
+      <input id="c-articulo" list="lista-articulos" placeholder="Ej. Jalapeno" autocomplete="off" />
+      <datalist id="lista-articulos"></datalist>
+    </div>
+    <div class="campo">
+      <label>Marca (opcional)</label>
+      <input id="c-marca" type="text" placeholder="Ej. La Costena" />
+    </div>
+    <div class="fila-2">
+      <div class="campo">
+        <label>Piezas por paquete</label>
+        <input id="c-piezas" type="number" min="0.01" step="any" placeholder="Ej. 3" />
+      </div>
+      <div class="campo">
+        <label>Presentacion por pieza</label>
+        <input id="c-presentacion" type="number" min="0.01" step="any" placeholder="Ej. 0.38" />
+      </div>
+    </div>
+    <div class="fila-2">
+      <div class="campo">
+        <label>Unidad</label>
+        <select id="c-unidad">
+          <option value="kg">kg</option>
+          <option value="lt">lt</option>
+          <option value="pz">pz</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label>Precio del paquete</label>
+        <input id="c-precio" type="number" min="0.01" step="any" placeholder="Ej. 81.84" />
+      </div>
+    </div>
+    <div class="campo">
+      <label>Notas (opcional)</label>
+      <textarea id="c-notas" rows="2" placeholder="Ej. tienda Las Fuentes, visto el 15-dic"></textarea>
+    </div>
+    <button class="btn btn-verde" id="btn-guardar-captura">Guardar captura</button>
+    <div id="msg-captura"></div>
+  </div>
+
+  <div class="tarjeta">
+    <h2>Comparativo automatico (vs Sam's Club)</h2>
+    <button class="btn btn-secundario" id="btn-refrescar">Actualizar tabla</button>
+    <div id="vacio-comparativo">Cargando...</div>
+    <div id="cuerpo-comparativo"></div>
+    <div class="nota-formula">
+      <strong>Como se calcula:</strong> "Precio equivalente" = precio por kg/lt/pz de la competencia
+      &times; el tamano de la pieza/presentacion de Sam's. "Precio paquete equivalente" = eso
+      &times; cuantas piezas trae el paquete de Sam's. La diferencia compara contra el precio real
+      de Sam's -- positivo (rojo) significa que la competencia saldria mas cara al mismo tamano,
+      negativo (verde) que saldria mas barata.
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="supabase-config.js"></script>
+<script src="competencia.js?v=1"></script>
+</body>
+</html>
