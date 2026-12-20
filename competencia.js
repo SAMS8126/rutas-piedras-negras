@@ -10,6 +10,11 @@ const pantallaPrincipal = $("#pantalla-principal");
 
 let numeroEmpleadoActual = null;
 
+// Mapa "articulo en minusculas" -> lista de marcas, armado desde el catalogo
+// de Supabase + lo que ya se ha capturado antes. Alimenta el datalist de
+// marcas en cascada; nunca bloquea si el articulo/marca no esta aqui.
+let catalogoArticuloMarca = new Map();
+
 // ---------------------------------------------------------------------
 // Paso 1: identificarse con el numero de empleado (solo para auditoria,
 // igual criterio que el resto de GEORECON -- no es autenticacion fuerte).
@@ -42,26 +47,51 @@ function entrar() {
     $("#numero-empleado").value = "";
   });
 
-  cargarArticulosConocidos();
+  cargarCatalogo();
   cargarComparativo();
 }
 
 // ---------------------------------------------------------------------
-// Autocompletar de articulos ya capturados (para no escribir "Jalapeno"
-// una vez distinto cada vez y que el comparativo no los trate como cosas
-// diferentes).
+// Catalogo articulo -> marcas (cascada). Se arma con el catalogo oficial
+// de Supabase + los articulos que ya se han capturado antes, para no perder
+// sugerencias aunque un articulo nuevo todavia no este en el catalogo.
 // ---------------------------------------------------------------------
-async function cargarArticulosConocidos() {
+async function cargarCatalogo() {
   const { data, error } = await sb
-    .from("capturas_competencia")
-    .select("articulo")
-    .eq("activa", true);
+    .from("catalogo_articulos_marcas")
+    .select("articulo, marca")
+    .eq("activo", true);
 
-  if (error || !data) return;
+  catalogoArticuloMarca = new Map();
+  if (!error && data) {
+    for (const fila of data) {
+      agregarAlCatalogo(fila.articulo, fila.marca);
+    }
+  }
 
-  const articulos = [...new Set(data.map((f) => f.articulo))].sort();
-  const datalist = $("#lista-articulos");
-  datalist.innerHTML = articulos.map((a) => `<option value="${escaparHtml(a)}"></option>`).join("");
+  actualizarListaArticulos();
+}
+
+function agregarAlCatalogo(articulo, marca) {
+  const clave = articulo.trim().toLowerCase();
+  if (!catalogoArticuloMarca.has(clave)) {
+    catalogoArticuloMarca.set(clave, { nombre: articulo.trim(), marcas: new Set() });
+  }
+  if (marca) catalogoArticuloMarca.get(clave).marcas.add(marca.trim());
+}
+
+function actualizarListaArticulos() {
+  const articulos = [...catalogoArticuloMarca.values()].map((v) => v.nombre).sort();
+  $("#lista-articulos").innerHTML = articulos.map((a) => `<option value="${escaparHtml(a)}"></option>`).join("");
+}
+
+$("#c-articulo").addEventListener("input", actualizarListaMarcas);
+
+function actualizarListaMarcas() {
+  const clave = $("#c-articulo").value.trim().toLowerCase();
+  const entrada = catalogoArticuloMarca.get(clave);
+  const marcas = entrada ? [...entrada.marcas].sort() : [];
+  $("#lista-marcas").innerHTML = marcas.map((m) => `<option value="${escaparHtml(m)}"></option>`).join("");
 }
 
 // ---------------------------------------------------------------------
@@ -103,7 +133,7 @@ async function guardarCaptura() {
     p_tienda: tienda,
     p_piezas_por_paquete: piezas,
     p_presentacion: presentacion,
-    p_unidad: unidad,
+    p_unidad_captura: unidad,
     p_precio: precio,
     p_notas: notas || null,
   });
@@ -119,6 +149,12 @@ async function guardarCaptura() {
   msg.className = "ok";
   msg.textContent = `Guardado: ${tienda} - ${articulo}.`;
 
+  // Sumamos lo que se acaba de capturar al catalogo en memoria, asi la
+  // sugerencia aparece de inmediato sin esperar a releer Supabase.
+  agregarAlCatalogo(articulo, marca);
+  actualizarListaArticulos();
+  actualizarListaMarcas();
+
   // Dejamos el articulo/tienda por si va a capturar la siguiente competencia
   // del mismo producto, solo limpiamos los numeros.
   $("#c-marca").value = "";
@@ -127,7 +163,6 @@ async function guardarCaptura() {
   $("#c-precio").value = "";
   $("#c-notas").value = "";
 
-  cargarArticulosConocidos();
   cargarComparativo();
 }
 

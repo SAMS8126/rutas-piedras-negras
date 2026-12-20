@@ -91,7 +91,8 @@
     </div>
     <div class="campo">
       <label>Marca (opcional)</label>
-      <input id="c-marca" type="text" placeholder="Ej. La Costena" />
+      <input id="c-marca" list="lista-marcas" type="text" placeholder="Elige el articulo primero..." autocomplete="off" />
+      <datalist id="lista-marcas"></datalist>
     </div>
     <div class="fila-2">
       <div class="campo">
@@ -107,9 +108,11 @@
       <div class="campo">
         <label>Unidad</label>
         <select id="c-unidad">
-          <option value="kg">kg</option>
-          <option value="lt">lt</option>
-          <option value="pz">pz</option>
+          <option value="kg">kilogramos (kg)</option>
+          <option value="g">gramos (g)</option>
+          <option value="lt">litros (lt)</option>
+          <option value="ml">mililitros (ml)</option>
+          <option value="pz">piezas (pz)</option>
         </select>
       </div>
       <div class="campo">
@@ -142,6 +145,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-config.js"></script>
-<script src="competencia.js?v=1"></script>
+<script src="competencia.js?v=2"></script>
 </body>
 </html>

@@ -72,6 +72,7 @@ async function intentarMostrarPanel() {
   cargarRutasEnDatalist();
   cargarEmpleadosEnDatalist();
   cargarRutasFinalizadasSet();
+  cargarCatalogoCompetencia();
 }
 
 // ---------------------------------------------------------------------
@@ -692,3 +693,75 @@ async function mostrarAsociadosSinAsignar(fecha, asignacionesDelDia) {
 }
 
 verificarSesion();
+
+// ---------------------------------------------------------------------
+// Catalogo de articulos y marcas para Precios de Competencia (seccion 5).
+// Mismo patron de upsert/soft-delete que empleados, pero aqui "eliminar"
+// solo apaga la sugerencia (activo = false); nunca borra capturas ya
+// guardadas porque esta tabla no se relaciona con capturas_competencia.
+// ---------------------------------------------------------------------
+async function cargarCatalogoCompetencia() {
+  const { data, error } = await sb
+    .from("catalogo_articulos_marcas")
+    .select("id, articulo, marca")
+    .eq("activo", true)
+    .order("articulo", { ascending: true })
+    .order("marca", { ascending: true });
+
+  if (error || !data) return;
+
+  const articulos = [...new Set(data.map((f) => f.articulo))].sort();
+  $("#lista-articulos-catalogo").innerHTML = articulos.map((a) => `<option value="${a}"></option>`).join("");
+
+  const cuerpo = $("#cuerpo-catalogo");
+  cuerpo.innerHTML = data
+    .map(
+      (fila) => `
+      <tr>
+        <td>${fila.articulo}</td>
+        <td>${fila.marca}</td>
+        <td><button class="eliminar" data-id="${fila.id}">Quitar</button></td>
+      </tr>`
+    )
+    .join("");
+
+  cuerpo.querySelectorAll("button.eliminar").forEach((btn) => {
+    btn.addEventListener("click", () => eliminarDelCatalogoCompetencia(btn.dataset.id));
+  });
+}
+
+$("#btn-guardar-catalogo").addEventListener("click", async () => {
+  const msg = $("#msg-catalogo");
+  msg.className = "mensaje";
+  msg.textContent = "";
+
+  const articulo = $("#cat-articulo").value.trim();
+  const marca = $("#cat-marca").value.trim();
+
+  if (!articulo || !marca) {
+    msg.className = "mensaje error";
+    msg.textContent = "Captura articulo y marca.";
+    return;
+  }
+
+  const { error } = await sb
+    .from("catalogo_articulos_marcas")
+    .upsert({ articulo, marca, activo: true }, { onConflict: "articulo,marca" });
+
+  if (error) {
+    msg.className = "mensaje error";
+    msg.textContent = "No se pudo guardar: " + error.message;
+    return;
+  }
+
+  msg.className = "mensaje ok";
+  msg.textContent = `${articulo} / ${marca} agregado.`;
+  $("#cat-marca").value = "";
+  cargarCatalogoCompetencia();
+});
+
+async function eliminarDelCatalogoCompetencia(id) {
+  if (!confirm("Quitar esta marca de las sugerencias?")) return;
+  const { error } = await sb.from("catalogo_articulos_marcas").update({ activo: false }).eq("id", id);
+  if (!error) cargarCatalogoCompetencia();
+}

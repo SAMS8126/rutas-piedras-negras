@@ -195,10 +195,38 @@
     </div>
   </div>
 
+  <div class="tarjeta">
+    <h2>5. Catalogo de articulos y marcas (Precios de Competencia)</h2>
+    <p style="font-size:13px; color:var(--gris); margin-top:-6px;">
+      Alimenta las sugerencias de "Articulo" y "Marca" en la pantalla de Precios de Competencia.
+      No es una lista cerrada -- en campo siempre se puede escribir algo nuevo; esto solo evita que
+      el mismo articulo se capture con nombres distintos cada vez.
+    </p>
+    <div class="fila-form">
+      <div>
+        <label>Articulo</label>
+        <input id="cat-articulo" list="lista-articulos-catalogo" type="text" placeholder="Ej. Leche" autocomplete="off" />
+        <datalist id="lista-articulos-catalogo"></datalist>
+      </div>
+      <div>
+        <label>Marca</label>
+        <input id="cat-marca" type="text" placeholder="Ej. Alpura" />
+      </div>
+      <div style="display:flex; align-items:flex-end;">
+        <button class="accion" id="btn-guardar-catalogo">Agregar</button>
+      </div>
+    </div>
+    <div class="mensaje" id="msg-catalogo"></div>
+    <table id="tabla-catalogo">
+      <thead><tr><th>Articulo</th><th>Marca</th><th></th></tr></thead>
+      <tbody id="cuerpo-catalogo"></tbody>
+    </table>
+  </div>
+
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-config.js"></script>
-<script src="admin.js?v=8"></script>
+<script src="admin.js?v=9"></script>
 </body>
 </html>
