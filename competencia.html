@@ -25,6 +25,7 @@
   .btn-primario { background: var(--azul); color: #fff; }
   .btn-verde { background: var(--verde); color: #fff; }
   .btn-secundario { background: #eef3fb; color: var(--azul); }
+  .btn-peligro { background: #fef2f2; color: var(--rojo); border: 1px solid #fecaca; }
   #numero-error { color: var(--rojo); font-size: 13px; margin-top: 8px; min-height: 16px; text-align: center; }
 
   .tarjeta { background: #fff; border-radius: 12px; padding: 16px; margin: 12px 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
@@ -132,7 +133,11 @@
 
   <div class="tarjeta">
     <h2>Comparativo automatico (vs Sam's Club)</h2>
-    <button class="btn btn-secundario" id="btn-refrescar">Actualizar tabla</button>
+    <div class="fila-2">
+      <button class="btn btn-secundario" id="btn-refrescar">Actualizar tabla</button>
+      <button class="btn btn-secundario" id="btn-exportar">Exportar CSV</button>
+    </div>
+    <button class="btn btn-peligro" id="btn-limpiar-todo">Limpiar todo (borra todas las capturas)</button>
     <div id="vacio-comparativo">Cargando...</div>
     <div id="cuerpo-comparativo"></div>
     <div class="nota-formula">
@@ -147,6 +152,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-config.js"></script>
-<script src="competencia.js?v=4"></script>
+<script src="competencia.js?v=5"></script>
 </body>
 </html>

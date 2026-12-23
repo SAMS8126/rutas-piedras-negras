@@ -172,6 +172,12 @@ async function guardarCaptura() {
 // se agrupa por articulo para pintarlo).
 // ---------------------------------------------------------------------
 $("#btn-refrescar").addEventListener("click", cargarComparativo);
+$("#btn-exportar").addEventListener("click", exportarComparativoCsv);
+$("#btn-limpiar-todo").addEventListener("click", limpiarTodo);
+
+// Ultimo resultado cargado del comparativo, para que "Exportar CSV" no
+// tenga que volver a pedirle nada a Supabase -- exporta lo que ya se ve.
+let ultimoComparativo = [];
 
 async function cargarComparativo() {
   const vacio = $("#vacio-comparativo");
@@ -186,6 +192,8 @@ async function cargarComparativo() {
     vacio.textContent = `No se pudo cargar el comparativo: ${error.message}`;
     return;
   }
+
+  ultimoComparativo = data || [];
 
   if (!data || data.length === 0) {
     vacio.textContent =
@@ -235,6 +243,7 @@ function renderGrupoArticulo(articulo, filas) {
             equivalente a tu paquete (diferencia ${formatoDiferencia(f.diferencia_paquete)}) &middot;
             precio real ${formatoMoneda(f.precio_paquete_competencia)} por
             ${f.piezas_competencia} &times; ${f.presentacion_competencia} ${ref.unidad_referencia}${marcaTxt}
+            &middot; capturado ${formatoFecha(f.actualizado_competencia)}
           </span>
         </li>`;
     })
@@ -247,7 +256,7 @@ function renderGrupoArticulo(articulo, filas) {
         <li class="fila-referencia">
           <span class="tienda-nombre">Sam's Club</span>
           <span class="tienda-precio">${formatoMoneda(ref.precio_paquete_referencia)}</span>
-          <span class="tienda-detalle">${ref.piezas_referencia} &times; ${ref.presentacion_referencia} ${ref.unidad_referencia}</span>
+          <span class="tienda-detalle">${ref.piezas_referencia} &times; ${ref.presentacion_referencia} ${ref.unidad_referencia} &middot; capturado ${formatoFecha(ref.actualizado_referencia)}</span>
         </li>
         ${lineasCompetencia}
       </ul>
@@ -263,6 +272,82 @@ function formatoDiferencia(valor) {
   if (valor === null || valor === undefined) return "-";
   const signo = valor > 0 ? "+" : "";
   return `${signo}$${Number(valor).toFixed(2)}`;
+}
+
+function formatoFecha(iso) {
+  if (!iso) return "-";
+  const fecha = new Date(iso);
+  return fecha.toLocaleDateString("es-MX", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+// ---------------------------------------------------------------------
+// Exportar a CSV lo que ya esta cargado en pantalla (no vuelve a pedirle
+// nada a Supabase, exporta exactamente lo que se ve).
+// ---------------------------------------------------------------------
+function exportarComparativoCsv() {
+  if (!ultimoComparativo.length) {
+    alert("Todavia no hay datos en el comparativo para exportar.");
+    return;
+  }
+
+  const encabezados = [
+    "Articulo", "Marca Sam's", "Piezas Sam's", "Presentacion Sam's", "Unidad", "Precio Sam's",
+    "Fecha captura Sam's", "Tienda competencia", "Marca competencia", "Piezas competencia",
+    "Presentacion competencia", "Precio real competencia", "Precio equivalente pieza",
+    "Precio equivalente paquete", "Diferencia pieza", "Diferencia paquete", "Fecha captura competencia",
+  ];
+
+  const filas = ultimoComparativo.map((f) => [
+    f.articulo, f.marca_referencia ?? "", f.piezas_referencia, f.presentacion_referencia, f.unidad_referencia,
+    f.precio_paquete_referencia, formatoFecha(f.actualizado_referencia), f.tienda_competencia,
+    f.marca_competencia ?? "", f.piezas_competencia, f.presentacion_competencia, f.precio_paquete_competencia,
+    f.precio_pieza_equivalente, f.precio_paquete_equivalente, f.diferencia_pieza, f.diferencia_paquete,
+    formatoFecha(f.actualizado_competencia),
+  ]);
+
+  const csv = [encabezados, ...filas].map((fila) => fila.map(celdaCsv).join(",")).join("\r\n");
+  const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const enlace = document.createElement("a");
+  const hoy = new Date().toISOString().slice(0, 10);
+  enlace.href = url;
+  enlace.download = `comparativo-competencia-${hoy}.csv`;
+  enlace.click();
+  URL.revokeObjectURL(url);
+}
+
+function celdaCsv(valor) {
+  const texto = String(valor ?? "");
+  if (/[",\n]/.test(texto)) {
+    return `"${texto.replace(/"/g, '""')}"`;
+  }
+  return texto;
+}
+
+// ---------------------------------------------------------------------
+// Limpiar todo: borra (desactiva) TODAS las capturas de competencia, de
+// todas las tiendas y articulos, para todos. Pide escribir "BORRAR" como
+// confirmacion extra porque no hay un segundo filtro de permisos aqui.
+// ---------------------------------------------------------------------
+async function limpiarTodo() {
+  const confirmacion = prompt(
+    "Esto borra TODAS las capturas de precios de competencia (de todas las tiendas y articulos, " +
+    "de todos los que han capturado). No se puede deshacer desde aqui.\n\n" +
+    "Escribe BORRAR (en mayusculas) para confirmar:"
+  );
+  if (confirmacion !== "BORRAR") return;
+
+  const { data, error } = await sb.rpc("limpiar_capturas_competencia", {
+    p_numero_empleado: numeroEmpleadoActual,
+  });
+
+  if (error) {
+    alert(`No se pudo limpiar: ${error.message}`);
+    return;
+  }
+
+  alert(`Listo, se borraron ${data} captura(s). El tablero quedo en blanco.`);
+  cargarComparativo();
 }
 
 function escaparHtml(texto) {
