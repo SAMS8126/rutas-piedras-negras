@@ -196,14 +196,19 @@ async function cargarComparativo() {
 
   vacio.style.display = "none";
 
-  const porArticulo = new Map();
+  // Se agrupa por articulo + marca de referencia (no solo articulo) para
+  // que cada marca capturada en Sam's Club tenga su propio bloque
+  // comparativo -- asi "Leche Lala" y "Leche Nutrileche" se ven aparte en
+  // vez de que la mas reciente tape a la anterior.
+  const porGrupo = new Map();
   for (const fila of data) {
-    if (!porArticulo.has(fila.articulo)) porArticulo.set(fila.articulo, []);
-    porArticulo.get(fila.articulo).push(fila);
+    const clave = fila.marca_referencia ? `${fila.articulo}::${fila.marca_referencia}` : fila.articulo;
+    if (!porGrupo.has(clave)) porGrupo.set(clave, []);
+    porGrupo.get(clave).push(fila);
   }
 
-  cuerpo.innerHTML = [...porArticulo.entries()]
-    .map(([articulo, filas]) => renderGrupoArticulo(articulo, filas))
+  cuerpo.innerHTML = [...porGrupo.values()]
+    .map((filas) => renderGrupoArticulo(filas[0].articulo, filas))
     .join("");
 }
 
@@ -228,7 +233,7 @@ function renderGrupoArticulo(articulo, filas) {
 
   return `
     <div class="grupo-articulo">
-      <h3>${escaparHtml(articulo)}</h3>
+      <h3>${escaparHtml(articulo)}${ref.marca_referencia ? ` &middot; ${escaparHtml(ref.marca_referencia)}` : ""}</h3>
       <div class="ref">
         Referencia Sam's Club${ref.marca_referencia ? ` (${escaparHtml(ref.marca_referencia)})` : ""}:
         ${ref.piezas_referencia} pieza(s) de ${ref.presentacion_referencia} ${ref.unidad_referencia} &middot;
