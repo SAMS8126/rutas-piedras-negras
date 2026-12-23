@@ -80,37 +80,37 @@
     <h2>Capturar precio de competencia</h2>
     <div class="campo">
       <label>Tienda</label>
-      <input id="c-tienda" list="lista-tiendas" placeholder="Ej. Sam's Club, City Club, HEB..." autocomplete="off" />
-      <datalist id="lista-tiendas">
-        <option value="Sam's Club"></option>
-        <option value="City Club"></option>
-        <option value="HEB"></option>
-      </datalist>
+      <select id="c-tienda" required>
+        <option value="" disabled selected>Selecciona una tienda...</option>
+        <option value="Sam's Club">Sam's Club</option>
+        <option value="City Club">City Club</option>
+        <option value="HEB">HEB</option>
+      </select>
     </div>
     <div class="campo">
       <label>Articulo</label>
-      <input id="c-articulo" list="lista-articulos" placeholder="Ej. Jalapeno" autocomplete="off" />
+      <input id="c-articulo" list="lista-articulos" placeholder="Ej. Jalapeno" autocomplete="off" required />
       <datalist id="lista-articulos"></datalist>
     </div>
     <div class="campo">
-      <label>Marca (opcional)</label>
-      <input id="c-marca" list="lista-marcas" type="text" placeholder="Elige el articulo primero..." autocomplete="off" />
+      <label>Marca</label>
+      <input id="c-marca" list="lista-marcas" type="text" placeholder="Elige el articulo primero..." autocomplete="off" required />
       <datalist id="lista-marcas"></datalist>
     </div>
     <div class="fila-2">
       <div class="campo">
         <label>Piezas por paquete</label>
-        <input id="c-piezas" type="number" min="0.01" step="any" placeholder="Ej. 3" />
+        <input id="c-piezas" type="number" min="0.01" step="any" placeholder="Ej. 3" required />
       </div>
       <div class="campo">
         <label>Presentacion por pieza</label>
-        <input id="c-presentacion" type="number" min="0.01" step="any" placeholder="Ej. 0.38" />
+        <input id="c-presentacion" type="number" min="0.01" step="any" placeholder="Ej. 0.38" required />
       </div>
     </div>
     <div class="fila-2">
       <div class="campo">
         <label>Unidad</label>
-        <select id="c-unidad">
+        <select id="c-unidad" required>
           <option value="kg">kilogramos (kg)</option>
           <option value="g">gramos (g)</option>
           <option value="lt">litros (lt)</option>
@@ -120,12 +120,8 @@
       </div>
       <div class="campo">
         <label>Precio del paquete</label>
-        <input id="c-precio" type="number" min="0.01" step="any" placeholder="Ej. 81.84" />
+        <input id="c-precio" type="number" min="0.01" step="any" placeholder="Ej. 81.84" required />
       </div>
-    </div>
-    <div class="campo">
-      <label>Notas (opcional)</label>
-      <textarea id="c-notas" rows="2" placeholder="Ej. tienda Las Fuentes, visto el 15-dic"></textarea>
     </div>
     <button class="btn btn-verde" id="btn-guardar-captura">Guardar captura</button>
     <div id="msg-captura"></div>
@@ -152,6 +148,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-config.js"></script>
-<script src="competencia.js?v=5"></script>
+<script src="competencia.js?v=6"></script>
 </body>
 </html>

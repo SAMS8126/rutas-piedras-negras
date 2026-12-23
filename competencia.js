@@ -111,11 +111,10 @@ async function guardarCaptura() {
   const presentacion = parseFloat($("#c-presentacion").value);
   const unidad = $("#c-unidad").value;
   const precio = parseFloat($("#c-precio").value);
-  const notas = $("#c-notas").value.trim();
 
-  if (!tienda || !articulo) {
+  if (!tienda || !articulo || !marca) {
     msg.className = "error";
-    msg.textContent = "Falta la tienda o el articulo.";
+    msg.textContent = "Falta la tienda, el articulo o la marca -- los tres son obligatorios.";
     return;
   }
   if (!(piezas > 0) || !(presentacion > 0) || !(precio > 0)) {
@@ -129,13 +128,13 @@ async function guardarCaptura() {
   const { error } = await sb.rpc("registrar_captura_competencia", {
     p_numero_empleado: numeroEmpleadoActual,
     p_articulo: articulo,
-    p_marca: marca || null,
+    p_marca: marca,
     p_tienda: tienda,
     p_piezas_por_paquete: piezas,
     p_presentacion: presentacion,
     p_unidad_captura: unidad,
     p_precio: precio,
-    p_notas: notas || null,
+    p_notas: null,
   });
 
   $("#btn-guardar-captura").disabled = false;
@@ -161,7 +160,6 @@ async function guardarCaptura() {
   $("#c-piezas").value = "";
   $("#c-presentacion").value = "";
   $("#c-precio").value = "";
-  $("#c-notas").value = "";
 
   cargarComparativo();
 }
