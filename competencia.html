@@ -41,15 +41,17 @@
   #quien-captura { font-size: 12px; color: var(--gris); padding: 0 16px; }
   #quien-captura button { background: none; border: none; color: var(--azul); font-size: 12px; cursor: pointer; text-decoration: underline; padding: 0; }
 
-  .grupo-articulo { margin-bottom: 18px; }
-  .grupo-articulo h3 { font-size: 14px; color: var(--azul-osc); margin: 0 0 4px; }
-  .grupo-articulo .ref { font-size: 12px; color: var(--gris); margin-bottom: 8px; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid #eee; }
-  th { color: var(--gris); font-weight: 600; font-size: 11.5px; text-transform: uppercase; }
-  td.num { text-align: right; font-variant-numeric: tabular-nums; }
-  .mas-caro { color: var(--rojo); font-weight: 700; }
-  .mas-barato { color: var(--verde); font-weight: 700; }
+  .grupo-articulo { background: #fff; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .grupo-articulo h3 { font-size: 15px; color: var(--azul-osc); margin: 0 0 6px; }
+  .lista-precios-tienda { list-style: none; margin: 0; padding: 0; }
+  .lista-precios-tienda li { padding: 8px 0; border-bottom: 1px solid #eee; }
+  .lista-precios-tienda li:last-child { border-bottom: none; }
+  .tienda-nombre { display: inline-block; min-width: 92px; font-weight: 700; color: var(--azul-osc); font-size: 13.5px; }
+  .tienda-precio { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; margin-left: 4px; }
+  .fila-referencia .tienda-precio { color: var(--azul); }
+  .tienda-detalle { display: block; font-size: 11.5px; color: var(--gris); margin-top: 2px; }
+  .mas-caro { color: var(--rojo); }
+  .mas-barato { color: var(--verde); }
   #vacio-comparativo { color: var(--gris); font-size: 13.5px; padding: 8px 0; }
   .nota-formula { font-size: 11.5px; color: var(--gris); margin-top: 10px; line-height: 1.5; }
 </style>
@@ -145,6 +147,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-config.js"></script>
-<script src="competencia.js?v=3"></script>
+<script src="competencia.js?v=4"></script>
 </body>
 </html>

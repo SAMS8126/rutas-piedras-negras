@@ -214,46 +214,43 @@ async function cargarComparativo() {
 
 function renderGrupoArticulo(articulo, filas) {
   const ref = filas[0];
-  const filasHtml = filas
+  const banner = ref.marca_referencia ? `${articulo} ${ref.marca_referencia}` : articulo;
+
+  // Orden fijo: Sam's Club siempre primero (ya va aparte abajo), y las
+  // demas tiendas alfabeticamente -- asi el orden nunca depende de en que
+  // momento se capturo cada precio.
+  const filasOrdenadas = [...filas].sort((a, b) =>
+    a.tienda_competencia.localeCompare(b.tienda_competencia, "es")
+  );
+
+  const lineasCompetencia = filasOrdenadas
     .map((f) => {
-      const claseDiferenciaPieza = f.diferencia_pieza > 0 ? "mas-caro" : f.diferencia_pieza < 0 ? "mas-barato" : "";
-      const claseDiferenciaPaquete = f.diferencia_paquete > 0 ? "mas-caro" : f.diferencia_paquete < 0 ? "mas-barato" : "";
+      const clase = f.diferencia_paquete > 0 ? "mas-caro" : f.diferencia_paquete < 0 ? "mas-barato" : "";
+      const marcaTxt = f.marca_competencia ? ` &middot; marca: ${escaparHtml(f.marca_competencia)}` : "";
       return `
-        <tr>
-          <td>${escaparHtml(f.tienda_competencia)}${f.marca_competencia ? ` (${escaparHtml(f.marca_competencia)})` : ""}</td>
-          <td class="num">${formatoMoneda(f.precio_paquete_competencia)}</td>
-          <td class="num">${f.piezas_competencia} &times; ${f.presentacion_competencia}</td>
-          <td class="num">${formatoMoneda(f.precio_pieza_equivalente)}</td>
-          <td class="num ${claseDiferenciaPieza}">${formatoDiferencia(f.diferencia_pieza)}</td>
-          <td class="num">${formatoMoneda(f.precio_paquete_equivalente)}</td>
-          <td class="num ${claseDiferenciaPaquete}">${formatoDiferencia(f.diferencia_paquete)}</td>
-        </tr>`;
+        <li>
+          <span class="tienda-nombre">${escaparHtml(f.tienda_competencia)}</span>
+          <span class="tienda-precio ${clase}">${formatoMoneda(f.precio_paquete_equivalente)}</span>
+          <span class="tienda-detalle">
+            equivalente a tu paquete (diferencia ${formatoDiferencia(f.diferencia_paquete)}) &middot;
+            precio real ${formatoMoneda(f.precio_paquete_competencia)} por
+            ${f.piezas_competencia} &times; ${f.presentacion_competencia} ${ref.unidad_referencia}${marcaTxt}
+          </span>
+        </li>`;
     })
     .join("");
 
   return `
     <div class="grupo-articulo">
-      <h3>${escaparHtml(articulo)}${ref.marca_referencia ? ` &middot; ${escaparHtml(ref.marca_referencia)}` : ""}</h3>
-      <div class="ref">
-        Referencia Sam's Club${ref.marca_referencia ? ` (${escaparHtml(ref.marca_referencia)})` : ""}:
-        ${ref.piezas_referencia} pieza(s) de ${ref.presentacion_referencia} ${ref.unidad_referencia} &middot;
-        paquete ${formatoMoneda(ref.precio_paquete_referencia)} &middot;
-        pieza ${formatoMoneda(ref.precio_pieza_referencia)}
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Competencia</th>
-            <th>Precio real</th>
-            <th>Piezas &times; present.</th>
-            <th>Pieza equiv.</th>
-            <th>Dif. pieza</th>
-            <th>Paquete equiv.</th>
-            <th>Dif. paquete</th>
-          </tr>
-        </thead>
-        <tbody>${filasHtml}</tbody>
-      </table>
+      <h3>${escaparHtml(banner)}</h3>
+      <ul class="lista-precios-tienda">
+        <li class="fila-referencia">
+          <span class="tienda-nombre">Sam's Club</span>
+          <span class="tienda-precio">${formatoMoneda(ref.precio_paquete_referencia)}</span>
+          <span class="tienda-detalle">${ref.piezas_referencia} &times; ${ref.presentacion_referencia} ${ref.unidad_referencia}</span>
+        </li>
+        ${lineasCompetencia}
+      </ul>
     </div>`;
 }
 
