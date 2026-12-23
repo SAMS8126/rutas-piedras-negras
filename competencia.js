@@ -99,12 +99,31 @@ function actualizarListaMarcas() {
 // ---------------------------------------------------------------------
 $("#btn-guardar-captura").addEventListener("click", guardarCaptura);
 
+// Las 3 opciones de tienda son radios (no datalist/select) para que se vean
+// las 3 de un jalon sin tener que desplegar nada -- aqui nomas le pintamos
+// un resaltado a la que este marcada, para que se note bien en el celular.
+document.querySelectorAll('input[name="c-tienda"]').forEach((radio) => {
+  radio.addEventListener("change", actualizarResaltadoTienda);
+});
+
+function actualizarResaltadoTienda() {
+  document.querySelectorAll(".opcion-tienda").forEach((etiqueta) => {
+    const radio = etiqueta.querySelector('input[name="c-tienda"]');
+    etiqueta.classList.toggle("seleccionada", radio.checked);
+  });
+}
+
+function obtenerTiendaSeleccionada() {
+  const radio = document.querySelector('input[name="c-tienda"]:checked');
+  return radio ? radio.value : "";
+}
+
 async function guardarCaptura() {
   const msg = $("#msg-captura");
   msg.className = "";
   msg.textContent = "";
 
-  const tienda = $("#c-tienda").value.trim();
+  const tienda = obtenerTiendaSeleccionada();
   const articulo = $("#c-articulo").value.trim();
   const marca = $("#c-marca").value.trim();
   const piezas = parseFloat($("#c-piezas").value);

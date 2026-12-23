@@ -32,6 +32,14 @@
   .tarjeta h2 { margin-top: 0; font-size: 15px; color: var(--azul-osc); }
   .campo { margin-bottom: 12px; }
   .campo label { display: block; font-size: 12.5px; color: var(--gris); margin-bottom: 4px; font-weight: 600; }
+  .opciones-tienda { display: flex; gap: 8px; }
+  .opcion-tienda {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 11px 4px; border: 2px solid #d1d5db; border-radius: 10px;
+    font-size: 13px; font-weight: 700; color: #374151; cursor: pointer; text-align: center;
+  }
+  .opcion-tienda input { accent-color: var(--azul); width: 16px; height: 16px; margin: 0; }
+  .opcion-tienda.seleccionada { border-color: var(--azul); background: #eef3fb; color: var(--azul-osc); }
   .fila-2 { display: flex; gap: 10px; }
   .fila-2 > div { flex: 1; }
 
@@ -80,12 +88,11 @@
     <h2>Capturar precio de competencia</h2>
     <div class="campo">
       <label>Tienda</label>
-      <select id="c-tienda" required>
-        <option value="" disabled selected>Selecciona una tienda...</option>
-        <option value="Sam's Club">Sam's Club</option>
-        <option value="City Club">City Club</option>
-        <option value="HEB">HEB</option>
-      </select>
+      <div class="opciones-tienda">
+        <label class="opcion-tienda"><input type="radio" name="c-tienda" value="Sam's Club" /> Sam's Club</label>
+        <label class="opcion-tienda"><input type="radio" name="c-tienda" value="City Club" /> City Club</label>
+        <label class="opcion-tienda"><input type="radio" name="c-tienda" value="HEB" /> HEB</label>
+      </div>
     </div>
     <div class="campo">
       <label>Articulo</label>
@@ -148,6 +155,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-config.js"></script>
-<script src="competencia.js?v=6"></script>
+<script src="competencia.js?v=7"></script>
 </body>
 </html>
