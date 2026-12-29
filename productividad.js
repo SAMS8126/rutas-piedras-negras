@@ -308,7 +308,8 @@ $("#btn-exportar-membresias").addEventListener("click", () => {
   }
 
   const encabezados = [
-    "Fecha", "Hora", "Numero de empleado", "Asociado", "Numero de membresia", "Numero de membresia complementaria",
+    "Fecha", "Hora", "Numero de empleado", "Asociado", "Tipo de membresia", "Numero de membresia",
+    "Tipo de membresia complementaria", "Numero de membresia complementaria",
     "Colonia", "Tipo de lugar", "Nombre del socio", "Telefono", "Correo",
     "Es socio de la competencia", "Captura extraordinaria",
   ];
@@ -318,7 +319,9 @@ $("#btn-exportar-membresias").addEventListener("click", () => {
     new Date(v.creado_en).toLocaleTimeString("es-MX"),
     v.numero_empleado,
     v.empleados ? v.empleados.nombre_completo : "",
+    ETIQUETAS_TIPO_MEMBRESIA[v.tipo_membresia] || v.tipo_membresia || "",
     v.numero_membresia || "",
+    ETIQUETAS_TIPO_MEMBRESIA[v.tipo_membresia_complementaria] || v.tipo_membresia_complementaria || "",
     v.numero_membresia_complementaria || "",
     v.colonia || "",
     v.tipo_lugar,
