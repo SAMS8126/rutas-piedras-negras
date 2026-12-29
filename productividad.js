@@ -321,6 +321,75 @@ $("#btn-eliminar-visita").addEventListener("click", async () => {
 });
 
 // ---------------------------------------------------------------------
+// Editar captura (corregir datos sin tener que borrar y recapturar).
+// Deliberadamente NO incluye tipo de lugar, direcciones, fotos ni GPS --
+// ver nota en el HTML/SQL de por que se dejaron fuera.
+// ---------------------------------------------------------------------
+$("#btn-editar-visita").addEventListener("click", () => {
+  const id = $("#btn-eliminar-visita").dataset.id;
+  const v = visitasActuales.find((x) => x.id === id);
+  if (!v) return;
+
+  $("#btn-guardar-edicion").dataset.id = id;
+  $("#ed-estatus").value = v.estatus_visita || "V";
+  $("#ed-tipo-membresia").value = v.tipo_membresia || "";
+  $("#ed-numero-membresia").value = v.numero_membresia || "";
+  $("#ed-tipo-membresia2").value = v.tipo_membresia_complementaria || "";
+  $("#ed-numero-membresia2").value = v.numero_membresia_complementaria || "";
+  $("#ed-colonia").value = v.colonia || "";
+  $("#ed-prospecto-nombre").value = v.prospecto_nombre || "";
+  $("#ed-prospecto-celular").value = v.prospecto_celular || "";
+  $("#ed-prospecto-correo").value = v.prospecto_correo || "";
+  $("#ed-fecha-cita").value = v.fecha_cita_programada || "";
+  $("#ed-razon").value = v.razon_no_afiliacion || "";
+  $("#ed-probabilidad").value = v.probabilidad_afiliacion || "";
+  $("#ed-competencia").value = v.es_socio_competencia ? "SI" : "NO";
+  $("#ed-comentarios").value = v.comentarios || "";
+  $("#msg-editar-visita").textContent = "";
+  $("#msg-editar-visita").className = "";
+
+  $("#fondo-modal").style.display = "none";
+  $("#fondo-modal-editar").style.display = "flex";
+});
+
+$("#btn-cancelar-edicion").addEventListener("click", () => {
+  $("#fondo-modal-editar").style.display = "none";
+});
+
+$("#btn-guardar-edicion").addEventListener("click", async () => {
+  const id = $("#btn-guardar-edicion").dataset.id;
+  const msg = $("#msg-editar-visita");
+  msg.className = "";
+  msg.textContent = "Guardando...";
+
+  const { error } = await sb.from("visitas_campo").update({
+    estatus_visita: $("#ed-estatus").value,
+    tipo_membresia: $("#ed-tipo-membresia").value || null,
+    numero_membresia: $("#ed-numero-membresia").value.trim() || null,
+    tipo_membresia_complementaria: $("#ed-tipo-membresia2").value || null,
+    numero_membresia_complementaria: $("#ed-numero-membresia2").value.trim() || null,
+    colonia: $("#ed-colonia").value.trim() || null,
+    prospecto_nombre: $("#ed-prospecto-nombre").value.trim() || null,
+    prospecto_celular: $("#ed-prospecto-celular").value.trim() || null,
+    prospecto_correo: $("#ed-prospecto-correo").value.trim() || null,
+    fecha_cita_programada: $("#ed-fecha-cita").value || null,
+    razon_no_afiliacion: $("#ed-razon").value || null,
+    probabilidad_afiliacion: $("#ed-probabilidad").value || null,
+    es_socio_competencia: $("#ed-competencia").value === "SI",
+    comentarios: $("#ed-comentarios").value.trim() || null,
+  }).eq("id", id);
+
+  if (error) {
+    msg.className = "error";
+    msg.textContent = "No se pudo guardar: " + error.message;
+    return;
+  }
+
+  $("#fondo-modal-editar").style.display = "none";
+  await consultarProductividad();
+});
+
+// ---------------------------------------------------------------------
 // Exportar a CSV solo las visitas Vendidas (control de plasticos vendidos)
 // ---------------------------------------------------------------------
 $("#btn-exportar-membresias").addEventListener("click", () => {

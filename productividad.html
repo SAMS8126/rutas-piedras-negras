@@ -47,6 +47,14 @@
   #caja-modal dd { margin: 0; font-size: 14px; }
   #btn-cerrar-modal { margin-top: 14px; width: 100%; padding: 10px; border: none; border-radius: 8px; background: #e5e7eb; cursor: pointer; }
   #btn-ver-foto, #btn-ver-ine-frente, #btn-ver-ine-reverso, #btn-ver-foto2, #btn-ver-ine2-frente, #btn-ver-ine2-reverso { margin-top: 10px; margin-right: 8px; padding: 8px 12px; border: none; border-radius: 8px; background: var(--verde); color: #fff; cursor: pointer; }
+
+  textarea { width: 100%; padding: 9px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; font-family: inherit; resize: vertical; }
+  .campo-editar { margin-bottom: 10px; }
+  #btn-editar-visita { background: var(--ambar); color: #fff; margin-top: 10px; margin-right: 8px; padding: 8px 12px; border: none; border-radius: 8px; cursor: pointer; }
+  #btn-guardar-edicion { width: 100%; padding: 10px; border: none; border-radius: 8px; background: var(--verde); color: #fff; font-weight: 700; cursor: pointer; margin-top: 8px; }
+  #msg-editar-visita { font-size: 13px; min-height: 18px; margin-top: 6px; }
+  #msg-editar-visita.error { color: var(--rojo); }
+  #msg-editar-visita.ok { color: var(--verde); }
 </style>
 </head>
 <body>
@@ -135,13 +143,75 @@
     <button id="btn-ver-foto2" style="display:none;">Ver foto membresia complementaria</button>
     <button id="btn-ver-ine2-frente" style="display:none;">Ver INE frente (complementaria)</button>
     <button id="btn-ver-ine2-reverso" style="display:none;">Ver INE reverso (complementaria)</button>
+    <button id="btn-editar-visita">Editar esta captura</button>
     <button id="btn-eliminar-visita" style="background:#dc2626; color:#fff; margin-top:14px;">Eliminar esta captura</button>
     <button id="btn-cerrar-modal">Cerrar</button>
   </div>
 </div>
 
+<div id="fondo-modal-editar" style="position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; padding:16px; z-index:60;">
+  <div id="caja-modal-editar" style="background:#fff; border-radius:12px; padding:20px; max-width:480px; width:100%; max-height:85vh; overflow-y:auto;">
+    <h3 style="margin-top:0; color:var(--azul-osc);">Editar captura</h3>
+    <p style="font-size:12.5px; color:var(--gris); margin-top:-6px;">El tipo de lugar, las fotos y la ubicacion GPS no se pueden editar aqui -- si eso esta mal, borra la captura y que se vuelva a registrar.</p>
+
+    <div class="campo-editar">
+      <label>Estatus</label>
+      <select id="ed-estatus">
+        <option value="V">Vendida</option>
+        <option value="RC">Reconcertar cita</option>
+        <option value="CP">Cita programada</option>
+        <option value="SS">Ya es socio</option>
+        <option value="ND">No estaba el dueno</option>
+        <option value="NI">No interesado</option>
+      </select>
+    </div>
+    <div class="campo-editar">
+      <label>Tipo de membresia</label>
+      <select id="ed-tipo-membresia"><option value="">(ninguno)</option><option value="CLUB">Club</option><option value="PLUS">Plus</option></select>
+    </div>
+    <div class="campo-editar"><label>Numero de membresia</label><input type="text" id="ed-numero-membresia" /></div>
+    <div class="campo-editar">
+      <label>Tipo de membresia complementaria</label>
+      <select id="ed-tipo-membresia2"><option value="">(ninguno)</option><option value="CLUB">Club</option><option value="PLUS">Plus</option></select>
+    </div>
+    <div class="campo-editar"><label>Numero de membresia complementaria</label><input type="text" id="ed-numero-membresia2" /></div>
+    <div class="campo-editar"><label>Colonia</label><input type="text" id="ed-colonia" /></div>
+    <div class="campo-editar"><label>Nombre del prospecto / socio</label><input type="text" id="ed-prospecto-nombre" /></div>
+    <div class="campo-editar"><label>Celular</label><input type="tel" id="ed-prospecto-celular" /></div>
+    <div class="campo-editar"><label>Correo</label><input type="email" id="ed-prospecto-correo" /></div>
+    <div class="campo-editar"><label>Fecha de cita programada</label><input type="date" id="ed-fecha-cita" /></div>
+    <div class="campo-editar">
+      <label>Razon de no afiliacion</label>
+      <select id="ed-razon">
+        <option value="">(ninguna)</option>
+        <option value="UBICACION_CLUB">Ubicacion del club</option>
+        <option value="PRECIOS">Precios</option>
+        <option value="PRESENTACION_PRODUCTOS">Presentacion de productos</option>
+        <option value="CALIDAD_PRODUCTOS">Calidad de los productos</option>
+        <option value="PROMOCIONES">Promociones</option>
+        <option value="SERVICIO_CLIENTE">Servicio al cliente</option>
+        <option value="YA_SOCIO_COMPETENCIA">Ya es socio de la competencia</option>
+        <option value="ANTES_ERA_SOCIO">Antes era socio</option>
+      </select>
+    </div>
+    <div class="campo-editar">
+      <label>Probabilidad de afiliacion</label>
+      <select id="ed-probabilidad"><option value="">(ninguna)</option><option value="ALTA">Alta</option><option value="MEDIA">Media</option><option value="BAJA">Baja</option></select>
+    </div>
+    <div class="campo-editar">
+      <label>Es socio de la competencia</label>
+      <select id="ed-competencia"><option value="NO">No</option><option value="SI">Si</option></select>
+    </div>
+    <div class="campo-editar"><label>Comentarios</label><textarea id="ed-comentarios" rows="3"></textarea></div>
+
+    <div id="msg-editar-visita"></div>
+    <button id="btn-guardar-edicion">Guardar cambios</button>
+    <button id="btn-cancelar-edicion" style="width:100%; padding:10px; border:none; border-radius:8px; background:#e5e7eb; cursor:pointer; margin-top:8px;">Cancelar</button>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-config.js"></script>
-<script src="productividad.js?v=4"></script>
+<script src="productividad.js?v=5"></script>
 </body>
 </html>

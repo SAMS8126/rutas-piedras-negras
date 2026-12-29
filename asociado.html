@@ -31,6 +31,7 @@
   .fila-registro { padding: 10px 0; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .fila-registro:last-child { border-bottom: none; }
   .btn-borrar-registro { flex-shrink: 0; background: #dc2626; color: #fff; border: none; border-radius: 8px; padding: 7px 12px; font-size: 12.5px; cursor: pointer; }
+  .btn-editar-registro { flex-shrink: 0; background: #b45309; color: #fff; border: none; border-radius: 8px; padding: 7px 12px; font-size: 12.5px; cursor: pointer; }
   #btn-otro-numero { margin: 12px 16px; padding: 10px; background: #eef3fb; color: var(--azul); border: none; border-radius: 10px; font-weight: 600; }
 
   #pantalla-vacio .caja { text-align: center; margin-top: 40px; }
@@ -237,10 +238,73 @@
 <div id="modal-mis-registros" class="modal-overlay">
   <div class="modal-caja">
     <h3>Mis registros de hoy</h3>
-    <p style="font-size:12.5px; color:var(--gris); margin-top:-6px;">Solo se pueden borrar capturas del dia de hoy. Para corregir algo de un dia anterior, avisale al administrador.</p>
+    <p style="font-size:12.5px; color:var(--gris); margin-top:-6px;">Solo se pueden editar/borrar capturas del dia de hoy. Para corregir algo de un dia anterior, avisale al administrador.</p>
     <div id="lista-mis-registros"></div>
     <div class="botones-modal">
       <button type="button" id="btn-cerrar-mis-registros">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-editar-registro" class="modal-overlay">
+  <div class="modal-caja">
+    <h3>Editar registro</h3>
+    <p style="font-size:12.5px; color:var(--gris); margin-top:-6px;">El tipo de lugar, las fotos y la ubicacion no se pueden cambiar aqui -- si eso esta mal, borra el registro y vuelve a capturarlo.</p>
+
+    <div class="campo-visita">
+      <label>Estatus</label>
+      <select id="er-estatus">
+        <option value="V">Vendida</option>
+        <option value="RC">Reconcertar cita</option>
+        <option value="CP">Cita programada</option>
+        <option value="SS">Ya es socio</option>
+        <option value="ND">No estaba el dueno</option>
+        <option value="NI">No interesado</option>
+      </select>
+    </div>
+    <div class="campo-visita">
+      <label>Tipo de membresia</label>
+      <select id="er-tipo-membresia"><option value="">(ninguno)</option><option value="CLUB">Club</option><option value="PLUS">Plus</option></select>
+    </div>
+    <div class="campo-visita"><label>Numero de membresia</label><input type="text" id="er-numero-membresia" /></div>
+    <div class="campo-visita">
+      <label>Tipo de membresia complementaria</label>
+      <select id="er-tipo-membresia2"><option value="">(ninguno)</option><option value="CLUB">Club</option><option value="PLUS">Plus</option></select>
+    </div>
+    <div class="campo-visita"><label>Numero de membresia complementaria</label><input type="text" id="er-numero-membresia2" /></div>
+    <div class="campo-visita"><label>Colonia</label><input type="text" id="er-colonia" /></div>
+    <div class="campo-visita"><label>Nombre del prospecto / socio</label><input type="text" id="er-prospecto-nombre" /></div>
+    <div class="campo-visita"><label>Celular</label><input type="tel" id="er-prospecto-celular" /></div>
+    <div class="campo-visita"><label>Correo</label><input type="email" id="er-prospecto-correo" /></div>
+    <div class="campo-visita"><label>Fecha de cita programada</label><input type="date" id="er-fecha-cita" /></div>
+    <div class="campo-visita">
+      <label>Razon de no afiliacion</label>
+      <select id="er-razon">
+        <option value="">(ninguna)</option>
+        <option value="UBICACION_CLUB">Ubicacion del club</option>
+        <option value="PRECIOS">Precios</option>
+        <option value="PRESENTACION_PRODUCTOS">Presentacion de productos</option>
+        <option value="CALIDAD_PRODUCTOS">Calidad de los productos</option>
+        <option value="PROMOCIONES">Promociones</option>
+        <option value="SERVICIO_CLIENTE">Servicio al cliente</option>
+        <option value="YA_SOCIO_COMPETENCIA">Ya es socio de la competencia</option>
+        <option value="ANTES_ERA_SOCIO">Antes era socio</option>
+      </select>
+    </div>
+    <div class="campo-visita">
+      <label>Probabilidad de afiliacion</label>
+      <select id="er-probabilidad"><option value="">(ninguna)</option><option value="ALTA">Alta</option><option value="MEDIA">Media</option><option value="BAJA">Baja</option></select>
+    </div>
+    <div class="campo-visita">
+      <label>Es socio de la competencia</label>
+      <select id="er-competencia"><option value="NO">No</option><option value="SI">Si</option></select>
+    </div>
+    <div class="campo-visita"><label>Comentarios</label><textarea id="er-comentarios" rows="3"></textarea></div>
+
+    <div id="msg-editar-registro" style="font-size:13px; min-height:18px; margin-top:4px;"></div>
+    <div class="botones-modal">
+      <button type="button" id="btn-cancelar-edicion-registro">Cancelar</button>
+      <button type="button" id="btn-guardar-edicion-registro">Guardar cambios</button>
     </div>
   </div>
 </div>
@@ -495,6 +559,6 @@
 <script src="visita-membresia.js?v=2"></script>
 <script src="finalizar.js?v=2"></script>
 <script src="incentivo.js?v=1"></script>
-<script src="mis-registros.js?v=1"></script>
+<script src="mis-registros.js?v=2"></script>
 </body>
 </html>
