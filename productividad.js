@@ -21,6 +21,8 @@ const ETIQUETAS_RAZON = {
   YA_SOCIO_COMPETENCIA: "Ya es socio de la competencia", ANTES_ERA_SOCIO: "Antes era socio",
 };
 
+const ETIQUETAS_TIPO_MEMBRESIA = { CLUB: "Club", PLUS: "Plus" };
+
 // ---------------------------------------------------------------------
 // Sesion / login (mismo patron que admin.js y supervision.js)
 // ---------------------------------------------------------------------
@@ -205,7 +207,9 @@ function mostrarDetalle(id) {
   }
 
   html += campoDetalle("Estatus", ETIQUETAS_ESTATUS[v.estatus_visita] || v.estatus_visita);
+  html += campoDetalle("Tipo de membresia", ETIQUETAS_TIPO_MEMBRESIA[v.tipo_membresia] || v.tipo_membresia);
   html += campoDetalle("Numero de membresia", v.numero_membresia);
+  html += campoDetalle("Tipo de membresia complementaria", ETIQUETAS_TIPO_MEMBRESIA[v.tipo_membresia_complementaria] || v.tipo_membresia_complementaria);
   html += campoDetalle("Numero de membresia complementaria", v.numero_membresia_complementaria);
   html += campoDetalle("Fecha de cita programada", v.fecha_cita_programada);
 
