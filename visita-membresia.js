@@ -169,6 +169,14 @@ function marcarCampo(idWrapper, completo) {
   if (el) el.classList.toggle("campo-pendiente", !completo);
 }
 
+// Si ya se subio la foto de la membresia principal, no tiene caso seguir
+// exigiendo que ademas la escriban a mano -- la foto sirve de respaldo
+// (aunque no se lea por OCR). Sin foto, si sigue siendo obligatorio
+// capturar el numero a mano (regla de Alex, 2026-12-29).
+function hayFotoMembresiaPrincipal() {
+  return $("#visita-foto-membresia").files.length > 0;
+}
+
 function actualizarResaltadoTitular() {
   const estatus = $("#visita-estatus").value;
   if (estatus !== "V" && estatus !== "SS") return;
@@ -177,10 +185,12 @@ function actualizarResaltadoTitular() {
 
   const prefijoOk = $("#membresia-prefijo").value.trim().length === 2;
   const consecutivoOk = $("#membresia-consecutivo").value.trim().length === 8;
-  marcarCampo("campo-numero-membresia", prefijoOk && consecutivoOk);
+  marcarCampo("campo-numero-membresia", (prefijoOk && consecutivoOk) || hayFotoMembresiaPrincipal());
 
   if (estatus === "V") marcarCampo("bloque-ine", identidadTitularResuelta());
 }
+
+$("#visita-foto-membresia").addEventListener("change", actualizarResaltadoTitular);
 
 // "No cuenta con celular/correo" -- evita que el asociado tenga que
 // inventar un dato falso solo para que la captura lo deje continuar.

@@ -284,9 +284,9 @@ $("#btn-guardar-visita").addEventListener("click", () => {
     }
     const prefijo = parseInt($("#membresia-prefijo").value.trim(), 10);
     const consecutivo = $("#membresia-consecutivo").value.trim();
-    if (!prefijo || prefijo < 40 || prefijo > 49 || consecutivo.length !== 8) {
+    if (!hayFotoMembresiaPrincipal() && (!prefijo || prefijo < 40 || prefijo > 49 || consecutivo.length !== 8)) {
       msg.className = "error";
-      msg.textContent = "Revisa el numero de membresia: el codigo debe ser de 40 a 49, y el consecutivo debe tener exactamente 8 digitos.";
+      msg.textContent = "Revisa el numero de membresia: el codigo debe ser de 40 a 49, y el consecutivo debe tener exactamente 8 digitos. (O sube la foto de la membresia para no tener que escribirlo.)";
       return;
     }
   }
