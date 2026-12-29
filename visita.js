@@ -20,13 +20,27 @@ $("#btn-registrar-visita").addEventListener("click", async () => {
     return;
   }
   resetearFormularioVisita();
-  $("#visita-colonia").value = coloniaActual || "";
+  aplicarColoniaAlCampo();
   preseleccionarTipoLugarSegunAsignacion();
   pantallaMapa.style.display = "none";
   pantallaVisita.style.display = "flex";
   await actualizarContadorVisitas();
   buscarDireccionPorGps();
 });
+
+// La colonia se precarga y se bloquea cuando viene de una ruta de cambaceo
+// real (coloniaActual conocida). Cuando no hay ruta (modulo/operadora,
+// incluida la "captura libre" de temporada) no hay colonia que precargar,
+// asi que se deja vacia y EDITABLE para que el asociado la escriba a mano
+// -- de otro modo el campo se quedaba deshabilitado y en blanco, sin forma
+// de capturar el dato.
+function aplicarColoniaAlCampo() {
+  const campo = $("#visita-colonia");
+  campo.value = coloniaActual || "";
+  campo.disabled = !!coloniaActual;
+  campo.placeholder = coloniaActual ? "" : "Escribe la colonia (no hay ruta asignada hoy)";
+  $("#titulo-visita-colonia").textContent = coloniaActual ? "Colonia (de tu ruta)" : "Colonia (escribela, hoy no tienes ruta asignada)";
+}
 
 // Si al asociado le tocaba modulo/operadora (no cambaceo), ya sabemos en
 // que empresa/tienda esta -- se precarga el tipo de lugar y el nombre
@@ -408,7 +422,7 @@ async function guardarVisita(lat, lon, precision) {
   if (typeof actualizarIncentivoAcumulado === "function") actualizarIncentivoAcumulado();
   setTimeout(async () => {
     resetearFormularioVisita();
-    $("#visita-colonia").value = coloniaActual || "";
+    aplicarColoniaAlCampo();
     preseleccionarTipoLugarSegunAsignacion();
     await actualizarContadorVisitas();
     buscarDireccionPorGps();
