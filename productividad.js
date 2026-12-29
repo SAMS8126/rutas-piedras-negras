@@ -188,6 +188,8 @@ function mostrarDetalle(id) {
   const v = visitasActuales.find((x) => x.id === id);
   if (!v) return;
 
+  $("#btn-eliminar-visita").dataset.id = id;
+
   let html = "";
   html += campoDetalle("Folio / numero de visita", v.folio);
   html += campoDetalle("Colonia", v.colonia);
@@ -294,6 +296,28 @@ async function verFotoPrivada(bucket, ruta) {
 
 $("#btn-cerrar-modal").addEventListener("click", () => {
   $("#fondo-modal").style.display = "none";
+});
+
+// ---------------------------------------------------------------------
+// Eliminar captura (para corregir visitas mal capturadas) -- borrado
+// definitivo, solo el administrador llega aqui (panel con login propio),
+// y requiere confirmacion explicita porque no hay forma de deshacerlo.
+// ---------------------------------------------------------------------
+$("#btn-eliminar-visita").addEventListener("click", async () => {
+  const id = $("#btn-eliminar-visita").dataset.id;
+  if (!id) return;
+
+  const segura = confirm("Esto borra la captura por completo y no se puede deshacer. Seguro que quieres eliminarla?");
+  if (!segura) return;
+
+  const { error } = await sb.from("visitas_campo").delete().eq("id", id);
+  if (error) {
+    alert("No se pudo eliminar la captura: " + error.message);
+    return;
+  }
+
+  $("#fondo-modal").style.display = "none";
+  await consultarProductividad();
 });
 
 // ---------------------------------------------------------------------
