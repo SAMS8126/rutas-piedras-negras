@@ -28,6 +28,9 @@
   .fila-ruta:active { background: #f3f6fb; }
   .fila-ruta .nombre { font-weight: 700; font-size: 15px; color: #111; }
   .fila-ruta .detalle { font-size: 12.5px; color: var(--gris); margin-top: 2px; }
+  .fila-registro { padding: 10px 0; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .fila-registro:last-child { border-bottom: none; }
+  .btn-borrar-registro { flex-shrink: 0; background: #dc2626; color: #fff; border: none; border-radius: 8px; padding: 7px 12px; font-size: 12.5px; cursor: pointer; }
   #btn-otro-numero { margin: 12px 16px; padding: 10px; background: #eef3fb; color: var(--azul); border: none; border-radius: 10px; font-weight: 600; }
 
   #pantalla-vacio .caja { text-align: center; margin-top: 40px; }
@@ -186,6 +189,7 @@
     <button id="btn-registrar-visita">Registrar visita</button>
     <button id="btn-ver-incentivo" type="button">Ver mi incentivo acumulado</button>
     <button id="btn-ver-grupal" type="button">Ver acumulado grupal</button>
+    <button id="btn-mis-registros" type="button">Ver mis registros de hoy</button>
     <div id="texto-pasos"></div>
     <button id="btn-finalizar-ruta">Ruta finalizada</button>
     <div id="badge-finalizada"></div>
@@ -226,6 +230,17 @@
     <div id="grupal-resumen"></div>
     <div class="botones-modal">
       <button type="button" id="btn-cerrar-grupal">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-mis-registros" class="modal-overlay">
+  <div class="modal-caja">
+    <h3>Mis registros de hoy</h3>
+    <p style="font-size:12.5px; color:var(--gris); margin-top:-6px;">Solo se pueden borrar capturas del dia de hoy. Para corregir algo de un dia anterior, avisale al administrador.</p>
+    <div id="lista-mis-registros"></div>
+    <div class="botones-modal">
+      <button type="button" id="btn-cerrar-mis-registros">Cerrar</button>
     </div>
   </div>
 </div>
@@ -480,5 +495,6 @@
 <script src="visita-membresia.js?v=2"></script>
 <script src="finalizar.js?v=2"></script>
 <script src="incentivo.js?v=1"></script>
+<script src="mis-registros.js?v=1"></script>
 </body>
 </html>
