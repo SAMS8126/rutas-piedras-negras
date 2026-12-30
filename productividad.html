@@ -55,6 +55,12 @@
   #msg-editar-visita { font-size: 13px; min-height: 18px; margin-top: 6px; }
   #msg-editar-visita.error { color: var(--rojo); }
   #msg-editar-visita.ok { color: var(--verde); }
+
+  .btn-pestana { padding: 9px 14px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; color: var(--gris); font-weight: 600; font-size: 13px; cursor: pointer; }
+  .btn-pestana.activa { background: var(--azul); color: #fff; border-color: var(--azul); }
+  .btn-capturar { padding: 6px 10px; border: none; border-radius: 6px; background: var(--verde); color: #fff; font-size: 12px; cursor: pointer; }
+  .btn-regresar-pendiente { padding: 6px 10px; border: none; border-radius: 6px; background: #e5e7eb; color: #374151; font-size: 12px; cursor: pointer; }
+  .marca-capturada { font-size: 11.5px; color: var(--verde); font-weight: 700; display: block; margin-bottom: 4px; }
 </style>
 </head>
 <body>
@@ -117,6 +123,10 @@
 
   <div class="tarjeta">
     <h2>Resultados</h2>
+    <div id="pestanas-mostrador" style="display:flex; gap:8px; margin-bottom:12px;">
+      <button type="button" class="btn-pestana activa" id="pestana-pendientes" data-pestana="pendientes">Pendientes de mostrador</button>
+      <button type="button" class="btn-pestana" id="pestana-capturadas" data-pestana="capturadas">Ya capturadas</button>
+    </div>
     <div id="resumen-estatus"></div>
     <button class="accion" id="btn-exportar-membresias" style="margin-bottom:12px;">Exportar membresias (CSV)</button>
     <div id="vacio-tabla">Elige una fecha y dale "Consultar".</div>
@@ -124,7 +134,7 @@
       <thead>
         <tr>
           <th>#</th><th>Hora</th><th>Empleado</th><th>Nombre</th><th>Colonia</th>
-          <th>Tipo</th><th>Estatus</th><th></th>
+          <th>Tipo</th><th>Estatus</th><th>Mostrador</th><th></th>
         </tr>
       </thead>
       <tbody id="cuerpo-prod"></tbody>
@@ -212,6 +222,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-config.js"></script>
-<script src="productividad.js?v=5"></script>
+<script src="productividad.js?v=6"></script>
 </body>
 </html>

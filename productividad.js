@@ -81,6 +81,7 @@ btnLogout.addEventListener("click", async () => {
 $("#btn-consultar-prod").addEventListener("click", consultarProductividad);
 
 let visitasActuales = [];
+let pestanaActual = "pendientes"; // "pendientes" | "capturadas" -- filtro del panel de mostrador
 
 async function consultarProductividad() {
   const fecha = $("#f-fecha").value;
@@ -120,15 +121,36 @@ async function consultarProductividad() {
 
   visitasActuales = data || [];
   pintarResumen(visitasActuales);
-  pintarTabla(visitasActuales);
+  pintarTablaSegunPestana();
+}
+
+document.querySelectorAll(".btn-pestana").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    pestanaActual = btn.dataset.pestana;
+    document.querySelectorAll(".btn-pestana").forEach((b) => b.classList.toggle("activa", b === btn));
+    pintarTablaSegunPestana();
+  });
+});
+
+function pintarTablaSegunPestana() {
+  const filtradas = visitasActuales.filter((v) =>
+    pestanaActual === "capturadas" ? v.procesada_mostrador : !v.procesada_mostrador
+  );
+  pintarTabla(filtradas);
 }
 
 function pintarResumen(visitas) {
   const conteos = {};
   visitas.forEach((v) => { conteos[v.estatus_visita] = (conteos[v.estatus_visita] || 0) + 1; });
 
+  const capturadas = visitas.filter((v) => v.procesada_mostrador).length;
+
   const resumen = $("#resumen-estatus");
-  const partes = [`<div class="pastilla">Total: ${visitas.length}</div>`];
+  const partes = [
+    `<div class="pastilla">Total: ${visitas.length}</div>`,
+    `<div class="pastilla">Pendientes de mostrador: ${visitas.length - capturadas}</div>`,
+    `<div class="pastilla">Ya capturadas: ${capturadas}</div>`,
+  ];
   Object.keys(ETIQUETAS_ESTATUS).forEach((clave) => {
     partes.push(`<div class="pastilla">${ETIQUETAS_ESTATUS[clave]}: ${conteos[clave] || 0}</div>`);
   });
@@ -166,6 +188,7 @@ function pintarTabla(visitas) {
         <span class="badge">${ETIQUETAS_ESTATUS[v.estatus_visita] || v.estatus_visita}</span>
         ${v.es_extraordinaria ? '<span class="badge extraordinaria">Extraordinaria</span>' : ""}
       </td>
+      <td>${celdaMostrador(v)}</td>
       <td><button class="btn-detalle" data-id="${v.id}">Ver detalle</button></td>
     `;
     cuerpo.appendChild(tr);
@@ -174,6 +197,45 @@ function pintarTabla(visitas) {
   document.querySelectorAll(".btn-detalle").forEach((btn) => {
     btn.addEventListener("click", () => mostrarDetalle(btn.dataset.id));
   });
+  document.querySelectorAll(".btn-capturar").forEach((btn) => {
+    btn.addEventListener("click", () => marcarCapturadaMostrador(btn.dataset.id, true));
+  });
+  document.querySelectorAll(".btn-regresar-pendiente").forEach((btn) => {
+    btn.addEventListener("click", () => marcarCapturadaMostrador(btn.dataset.id, false));
+  });
+}
+
+// ---------------------------------------------------------------------
+// "Capturada" / mostrador -- para que los asociados de mostrador vean de
+// un vistazo cuales membresias ya metieron al sistema real y cuales les
+// faltan, sin tener que acordarse de memoria (evita duplicar captura).
+// ---------------------------------------------------------------------
+function celdaMostrador(v) {
+  if (v.procesada_mostrador) {
+    const hora = v.procesada_mostrador_en ? new Date(v.procesada_mostrador_en).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" }) : "";
+    return `<span class="marca-capturada">&#10003; Capturada ${hora}</span><button class="btn-regresar-pendiente" data-id="${v.id}">Regresar a pendiente</button>`;
+  }
+  return `<button class="btn-capturar" data-id="${v.id}">Capturada</button>`;
+}
+
+async function marcarCapturadaMostrador(id, capturada) {
+  const { error } = await sb.from("visitas_campo").update({
+    procesada_mostrador: capturada,
+    procesada_mostrador_en: capturada ? new Date().toISOString() : null,
+  }).eq("id", id);
+
+  if (error) {
+    alert("No se pudo actualizar: " + error.message);
+    return;
+  }
+
+  const v = visitasActuales.find((x) => x.id === id);
+  if (v) {
+    v.procesada_mostrador = capturada;
+    v.procesada_mostrador_en = capturada ? new Date().toISOString() : null;
+  }
+  pintarResumen(visitasActuales);
+  pintarTablaSegunPestana();
 }
 
 // ---------------------------------------------------------------------
@@ -231,6 +293,7 @@ function mostrarDetalle(id) {
   html += campoDetalle("Ubicacion vs ruta", v.estado_ubicacion);
   html += campoDetalle("Distancia a la ruta", v.distancia_a_ruta_m != null ? Number(v.distancia_a_ruta_m).toFixed(0) + " m" : null);
   html += campoDetalle("Captura extraordinaria", v.es_extraordinaria ? "Si" : null);
+  html += campoDetalle("Capturada en mostrador", v.procesada_mostrador ? ("Si, " + new Date(v.procesada_mostrador_en).toLocaleString("es-MX")) : null);
 
   $("#detalle-visita").innerHTML = html;
 
@@ -404,7 +467,7 @@ $("#btn-exportar-membresias").addEventListener("click", () => {
     "Fecha", "Hora", "Numero de empleado", "Asociado", "Tipo de membresia", "Numero de membresia",
     "Tipo de membresia complementaria", "Numero de membresia complementaria",
     "Colonia", "Tipo de lugar", "Nombre del socio", "Telefono", "Correo",
-    "Es socio de la competencia", "Captura extraordinaria",
+    "Es socio de la competencia", "Captura extraordinaria", "Capturada en mostrador",
   ];
 
   const filas = vendidas.map((v) => [
@@ -423,6 +486,7 @@ $("#btn-exportar-membresias").addEventListener("click", () => {
     v.prospecto_correo || "",
     v.es_socio_competencia ? "Si" : "No",
     v.es_extraordinaria ? "Si" : "No",
+    v.procesada_mostrador ? "Si" : "No",
   ]);
 
   const csv = [encabezados, ...filas]
