@@ -453,8 +453,35 @@ $("#btn-guardar-edicion").addEventListener("click", async () => {
 });
 
 // ---------------------------------------------------------------------
-// Exportar a CSV solo las visitas Vendidas (control de plasticos vendidos)
+// Exportar Excel con 2 pestanas: (1) el detalle de siempre, y (2) una
+// hoja ya acomodada columna-por-columna como el Master de Captura_Ventas
+// de preapertura, lista para copiar y pegar.
+//
+// Pedido de Alex (2026-12-30): usa este export para (a) capturar el alta
+// en Membresia Express -- sigue siendo manual, la iPad de Sam's Club no
+// se puede conectar y no se busca que eso pase -- y (b) vaciar lo mismo a
+// mano en Master_Ventas_Preapertura_SamsClub_PN.xlsx, pestana
+// Captura_Ventas. La pestana 2 de aqui elimina lo tedioso de (b).
 // ---------------------------------------------------------------------
+function canalVentaCaptura(v) {
+  if (v.tipo_lugar === "HOGAR" || v.tipo_lugar === "NEGOCIO") return "C";
+  if (v.tipo_lugar === "MODULO") return "PI";
+  if (v.tipo_lugar === "OPERADORA") return "O";
+  return "";
+}
+
+function tipoMembresiaCaptura(v) {
+  if (v.tipo_membresia === "CLUB") return "Afiliacion Club";
+  if (v.tipo_membresia === "PLUS") return "Afiliacion Plus";
+  return "";
+}
+
+function registroComplementarioCaptura(v) {
+  if (!v.tipo_membresia_complementaria) return "";
+  const etiqueta = ETIQUETAS_TIPO_MEMBRESIA[v.tipo_membresia_complementaria] || v.tipo_membresia_complementaria;
+  return (etiqueta + " " + (v.numero_membresia_complementaria || "")).trim();
+}
+
 $("#btn-exportar-membresias").addEventListener("click", () => {
   const vendidas = visitasActuales.filter((v) => v.estatus_visita === "V");
 
@@ -463,14 +490,16 @@ $("#btn-exportar-membresias").addEventListener("click", () => {
     return;
   }
 
-  const encabezados = [
+  const fechaArchivo = $("#f-fecha").value || "reporte";
+
+  // --- Pestana 1: el mismo detalle completo de siempre (ahora en Excel) ---
+  const encabezadosDetalle = [
     "Fecha", "Hora", "Numero de empleado", "Asociado", "Tipo de membresia", "Numero de membresia",
     "Tipo de membresia complementaria", "Numero de membresia complementaria",
     "Colonia", "Tipo de lugar", "Nombre del socio", "Telefono", "Correo",
     "Es socio de la competencia", "Captura extraordinaria", "Capturada en mostrador",
   ];
-
-  const filas = vendidas.map((v) => [
+  const filasDetalle = vendidas.map((v) => [
     v.fecha,
     new Date(v.creado_en).toLocaleTimeString("es-MX"),
     v.numero_empleado,
@@ -482,23 +511,63 @@ $("#btn-exportar-membresias").addEventListener("click", () => {
     v.colonia || "",
     v.tipo_lugar,
     v.prospecto_nombre || "",
-    v.prospecto_telefono || "",
+    v.prospecto_telefono || v.prospecto_celular || "",
     v.prospecto_correo || "",
     v.es_socio_competencia ? "Si" : "No",
     v.es_extraordinaria ? "Si" : "No",
     v.procesada_mostrador ? "Si" : "No",
   ]);
 
-  const csv = [encabezados, ...filas]
-    .map((fila) => fila.map((campo) => `"${String(campo).replace(/"/g, '""')}"`).join(","))
-    .join("\n");
+  // --- Pestana 2: mismo orden de columnas que Captura_Ventas del Master
+  // (Fecha, Numero_Asociado, Nombre_Asociado, Canal_Venta, Tipo_Membresia,
+  // Nombre_Titular, Telefono_Titular, Monto_Venta, Aplico_Cupon,
+  // Registro_Complementario, ID_Empresa_PI, Colonia_Cambaceo,
+  // Determinante_Operadora). La columna Nombre_Asociado se deja VACIA a
+  // proposito -- alla es una formula automatica (BUSCARV del nombre), y si
+  // se pega encima se borra.
+  const encabezadosCaptura = [
+    "Fecha", "Numero_Asociado", "Nombre_Asociado (NO PEGAR -- formula)", "Canal_Venta",
+    "Tipo_Membresia", "Nombre_Titular", "Telefono_Titular", "Monto_Venta", "Aplico_Cupon",
+    "Registro_Complementario", "ID_Empresa_PI", "Colonia_Cambaceo", "Determinante_Operadora",
+  ];
+  const filasCaptura = vendidas.map((v) => [
+    v.fecha,
+    v.numero_empleado,
+    "",
+    canalVentaCaptura(v),
+    tipoMembresiaCaptura(v),
+    v.prospecto_nombre || "",
+    v.prospecto_telefono || v.prospecto_celular || "",
+    "",
+    "",
+    registroComplementarioCaptura(v),
+    v.tipo_lugar === "MODULO" ? (v.modulo_nombre_empresa || "") : "",
+    (v.tipo_lugar === "HOGAR" || v.tipo_lugar === "NEGOCIO") ? (v.colonia || "") : "",
+    v.tipo_lugar === "OPERADORA" ? (v.operadora_tienda || "") : "",
+  ]);
 
-  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-  const enlace = document.createElement("a");
-  enlace.href = URL.createObjectURL(blob);
-  enlace.download = `membresias_vendidas_${$("#f-fecha").value || "reporte"}.csv`;
-  enlace.click();
-  URL.revokeObjectURL(enlace.href);
+  const notaCaptura = [
+    "Pega esto en la hoja Captura_Ventas del Master, empezando en la primera fila vacia.",
+    "OJO: pega en DOS pasos para no pisar la formula de Nombre_Asociado (columna C):",
+    "  1) Selecciona A2 de Captura_Ventas y pega solo las columnas A y B de aqui.",
+    "  2) Selecciona D2 de Captura_Ventas y pega las columnas D a M de aqui.",
+    "Monto_Venta y Aplico_Cupon quedan vacios -- Mini Ruta Movil no captura precio ni cupon, llenalos a mano.",
+  ];
+
+  const hojaCaptura = [
+    ...notaCaptura.map((linea) => [linea]),
+    [],
+    encabezadosCaptura,
+    ...filasCaptura,
+  ];
+
+  const wsDetalle = XLSX.utils.aoa_to_sheet([encabezadosDetalle, ...filasDetalle]);
+  const wsCaptura = XLSX.utils.aoa_to_sheet(hojaCaptura);
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, wsDetalle, "Membresias Vendidas");
+  XLSX.utils.book_append_sheet(wb, wsCaptura, "Para Captura_Ventas");
+  XLSX.writeFile(wb, `membresias_vendidas_${fechaArchivo}.xlsx`);
 });
 
 verificarSesion();
