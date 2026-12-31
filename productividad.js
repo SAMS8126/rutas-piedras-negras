@@ -482,6 +482,15 @@ function registroComplementarioCaptura(v) {
   return (etiqueta + " " + (v.numero_membresia_complementaria || "")).trim();
 }
 
+// Cuando ya se identifico al titular con foto de INE o a mano, visita.js
+// oculta y VACIA el campo "Nombre del prospecto" para no repetir captura
+// (ver actualizarCampoNombreProspecto en visita-membresia.js) -- por eso
+// el nombre real puede venir en prospecto_nombre O en ine_manual, nunca
+// hay que asumir solo el primero.
+function nombreTitularCaptura(v) {
+  return v.prospecto_nombre || v.ine_manual || "";
+}
+
 $("#btn-exportar-membresias").addEventListener("click", () => {
   const vendidas = visitasActuales.filter((v) => v.estatus_visita === "V");
 
@@ -510,7 +519,7 @@ $("#btn-exportar-membresias").addEventListener("click", () => {
     v.numero_membresia_complementaria || "",
     v.colonia || "",
     v.tipo_lugar,
-    v.prospecto_nombre || "",
+    nombreTitularCaptura(v),
     v.prospecto_telefono || v.prospecto_celular || "",
     v.prospecto_correo || "",
     v.es_socio_competencia ? "Si" : "No",
@@ -536,7 +545,7 @@ $("#btn-exportar-membresias").addEventListener("click", () => {
     "",
     canalVentaCaptura(v),
     tipoMembresiaCaptura(v),
-    v.prospecto_nombre || "",
+    nombreTitularCaptura(v),
     v.prospecto_telefono || v.prospecto_celular || "",
     "",
     "",
