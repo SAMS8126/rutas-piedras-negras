@@ -150,13 +150,19 @@ document.querySelectorAll('input[name="tiene_complementaria"]').forEach((radio) 
 });
 
 // ---------------------------------------------------------------------
-// "Datos del nuevo socio": si ya se identifico al titular (INE o datos
-// manuales), ya no tiene caso repetir su nombre -- se oculta ese campo.
+// "Datos del nuevo socio": el nombre SIEMPRE se captura como texto,
+// aunque ya se haya identificado al titular con foto de INE o a mano.
+//
+// Antes se ocultaba y SE BORRABA este campo para no repetir captura (si
+// ya habia foto/datos de INE) -- pero eso dejaba visitas Vendidas sin
+// ningun nombre en texto (el nombre quedaba "atrapado" solo dentro de la
+// foto de INE, sin OCR). Alex lo detecto el 2026-12-30: el export para
+// Captura_Ventas salia con Nombre_Titular vacio en esos casos, aunque la
+// visita si tenia nombre real -- habia que abrir la foto una por una. Se
+// quita el ocultar/borrar para que el nombre quede siempre como texto.
 // ---------------------------------------------------------------------
 function actualizarCampoNombreProspecto() {
-  const saltar = identidadTitularResuelta();
-  $("#campo-prospecto-nombre").style.display = saltar ? "none" : "block";
-  if (saltar) $("#prospecto-nombre").value = "";
+  $("#campo-prospecto-nombre").style.display = "block";
 }
 
 // ---------------------------------------------------------------------
