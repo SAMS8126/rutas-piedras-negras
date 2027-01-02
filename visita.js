@@ -171,6 +171,7 @@ $("#visita-estatus").addEventListener("change", () => {
 
   const esVenta = estatus === "V";
   $("#bloque-ine").style.display = esVenta ? "block" : "none";
+  $("#acordeon-cobro").style.display = esVenta ? "block" : "none";
   actualizarPreguntaComplementaria();
 
   const esSeguimiento = estatus === "RC" || estatus === "CP";
@@ -203,6 +204,21 @@ $("#ine2-sin-fisico").addEventListener("change", () => {
   $("#bloque-ine2-manual").style.display = sinIne ? "block" : "none";
 });
 
+// ---------------------------------------------------------------------
+// Datos de cobro: segun el tipo de pago, cambia que se pide ademas del
+// folio de remision (que SIEMPRE se pide, sin importar el metodo).
+//   EFECTIVO              -> folio de remision + monto cobrado
+//   BILLPOCKET / EN LINEA -> folio de remision + ID de transaccion
+// ---------------------------------------------------------------------
+document.querySelectorAll('input[name="tipo_pago"]').forEach((radio) => {
+  radio.addEventListener("change", () => {
+    const tipoPago = valorRadio("tipo_pago");
+    $("#bloque-folio-remision").style.display = tipoPago ? "block" : "none";
+    $("#bloque-id-transaccion").style.display = (tipoPago === "BILLPOCKET" || tipoPago === "PAGO_EN_LINEA") ? "block" : "none";
+    $("#bloque-monto-efectivo").style.display = tipoPago === "EFECTIVO" ? "block" : "none";
+  });
+});
+
 function valorRadio(nombre) {
   const marcado = document.querySelector(`input[name="${nombre}"]:checked`);
   return marcado ? marcado.value : null;
@@ -223,6 +239,10 @@ function resetearFormularioVisita() {
   $("#bloque-cita").style.display = "none";
   $("#bloque-prospecto").style.display = "none";
   $("#campo-prospecto-nombre").style.display = "block";
+  $("#acordeon-cobro").style.display = "none";
+  $("#bloque-folio-remision").style.display = "none";
+  $("#bloque-id-transaccion").style.display = "none";
+  $("#bloque-monto-efectivo").style.display = "none";
   $("#prospecto-celular").disabled = false;
   $("#prospecto-correo").disabled = false;
   $("#titulo-celular-prospecto").textContent = "Celular";
@@ -307,6 +327,39 @@ $("#btn-guardar-visita").addEventListener("click", () => {
     }
   }
 
+  if (estatus === "V") {
+    const tipoPago = valorRadio("tipo_pago");
+    if (!tipoPago) {
+      msg.className = "error";
+      msg.textContent = "Elige como se pago la membresia (Efectivo, BillPocket o Pago en linea).";
+      return;
+    }
+    const hayFolioTexto = $("#folio-remision").value.trim().length > 0;
+    const hayFolioFoto = $("#visita-foto-folio-remision").files.length > 0;
+    if (!hayFolioTexto && !hayFolioFoto) {
+      msg.className = "error";
+      msg.textContent = "Captura el folio de la remision, escrito o en foto.";
+      return;
+    }
+    if (tipoPago === "BILLPOCKET" || tipoPago === "PAGO_EN_LINEA") {
+      const hayIdTexto = $("#id-transaccion").value.trim().length > 0;
+      const hayIdFoto = $("#visita-foto-id-transaccion").files.length > 0;
+      if (!hayIdTexto && !hayIdFoto) {
+        msg.className = "error";
+        msg.textContent = "Captura el ID de transaccion, escrito o en foto.";
+        return;
+      }
+    }
+    if (tipoPago === "EFECTIVO") {
+      const monto = parseFloat($("#monto-efectivo").value);
+      if (!monto || monto <= 0) {
+        msg.className = "error";
+        msg.textContent = "Captura el monto que cobraste en efectivo.";
+        return;
+      }
+    }
+  }
+
   if (!navigator.geolocation) {
     msg.className = "error";
     msg.textContent = "Tu navegador no soporta ubicacion GPS, no se puede guardar la visita.";
@@ -353,6 +406,8 @@ async function guardarVisita(lat, lon, precision) {
   const fotoMembresia2Url = await subirFoto("#visita-foto-membresia2", "fotos-membresia", "membresia2");
   const fotoIne2FrenteUrl = await subirFoto("#visita-foto-ine2-frente", "fotos-ine", "ine2-frente");
   const fotoIne2ReversoUrl = await subirFoto("#visita-foto-ine2-reverso", "fotos-ine", "ine2-reverso");
+  const fotoFolioRemisionUrl = await subirFoto("#visita-foto-folio-remision", "fotos-ingresos", "folio-remision");
+  const fotoIdTransaccionUrl = await subirFoto("#visita-foto-id-transaccion", "fotos-ingresos", "id-transaccion");
 
   const negocioCalleCompleta = [$("#negocio-calle").value, $("#negocio-numero-ext").value].filter(Boolean).join(" ");
   const hogarCalleCompleta = [$("#hogar-calle").value, $("#hogar-numero-ext").value].filter(Boolean).join(" ");
@@ -399,6 +454,12 @@ async function guardarVisita(lat, lon, precision) {
     p_ine2_manual: $("#ine2-sin-fisico").checked ? ($("#ine2-manual").value || null) : null,
     p_tipo_membresia: valorRadio("tipo_membresia"),
     p_tipo_membresia_complementaria: valorRadio("tipo_membresia_complementaria"),
+    p_tipo_pago: valorRadio("tipo_pago"),
+    p_folio_remision: $("#folio-remision").value.trim() || null,
+    p_foto_folio_remision_url: fotoFolioRemisionUrl,
+    p_id_transaccion: $("#id-transaccion").value.trim() || null,
+    p_foto_id_transaccion_url: fotoIdTransaccionUrl,
+    p_monto_efectivo: valorRadio("tipo_pago") === "EFECTIVO" ? (parseFloat($("#monto-efectivo").value) || null) : null,
   };
 
   const { error } = await sb.rpc("registrar_visita_campo", payload);

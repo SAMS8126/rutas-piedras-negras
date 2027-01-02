@@ -491,6 +491,37 @@
       </div>
     </div>
 
+    <div id="acordeon-cobro" class="acordeon" style="display:none;">
+      <div class="acordeon-header">Datos de cobro <span class="badge-obligatorio">Obligatorio</span></div>
+      <div class="acordeon-body">
+        <div class="campo-visita">
+          <label>Tipo de pago recibido</label>
+          <div class="opciones-radio">
+            <label><input type="radio" name="tipo_pago" value="EFECTIVO" /> Efectivo</label>
+            <label><input type="radio" name="tipo_pago" value="BILLPOCKET" /> BillPocket</label>
+            <label><input type="radio" name="tipo_pago" value="PAGO_EN_LINEA" /> Pago en linea</label>
+          </div>
+        </div>
+
+        <div id="bloque-folio-remision" class="campo-visita" style="display:none;">
+          <label>Folio de la remision</label>
+          <input type="text" id="folio-remision" placeholder="Escribelo aqui, o solo sube la foto de abajo" />
+          <input type="file" id="visita-foto-folio-remision" accept="image/*" capture="environment" style="margin-top:8px;" />
+        </div>
+
+        <div id="bloque-id-transaccion" class="campo-visita" style="display:none;">
+          <label>ID de transaccion</label>
+          <input type="text" id="id-transaccion" placeholder="Escribelo aqui, o solo sube la foto de abajo" />
+          <input type="file" id="visita-foto-id-transaccion" accept="image/*" capture="environment" style="margin-top:8px;" />
+        </div>
+
+        <div id="bloque-monto-efectivo" class="campo-visita" style="display:none;">
+          <label>Monto cobrado en efectivo</label>
+          <input type="number" id="monto-efectivo" inputmode="decimal" step="0.01" min="0" placeholder="0.00" />
+        </div>
+      </div>
+    </div>
+
     <div id="bloque-cita" class="campo-visita" style="display:none;">
       <label id="titulo-bloque-cita">Fecha de seguimiento</label>
       <input type="date" id="visita-fecha-cita" />
@@ -555,7 +586,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-config.js"></script>
 <script src="asociado.js?v=6"></script>
-<script src="visita.js?v=13"></script>
+<script src="visita.js?v=14"></script>
 <script src="visita-membresia.js?v=3"></script>
 <script src="finalizar.js?v=2"></script>
 <script src="incentivo.js?v=1"></script>

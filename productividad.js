@@ -23,6 +23,8 @@ const ETIQUETAS_RAZON = {
 
 const ETIQUETAS_TIPO_MEMBRESIA = { CLUB: "Club", PLUS: "Plus" };
 
+const ETIQUETAS_TIPO_PAGO = { EFECTIVO: "Efectivo", BILLPOCKET: "BillPocket", PAGO_EN_LINEA: "Pago en linea" };
+
 // ---------------------------------------------------------------------
 // Sesion / login (mismo patron que admin.js y supervision.js)
 // ---------------------------------------------------------------------
@@ -288,6 +290,13 @@ function mostrarDetalle(id) {
   html += campoDetalle("Es socio de la competencia", v.es_socio_competencia ? "Si" : null);
   html += campoDetalle("Identificacion a mano (socio principal)", v.ine_manual);
   html += campoDetalle("Identificacion a mano (complementaria)", v.ine2_manual);
+
+  html += campoDetalle("Tipo de pago", ETIQUETAS_TIPO_PAGO[v.tipo_pago] || v.tipo_pago);
+  html += campoDetalle("Folio de remision", v.folio_remision);
+  html += campoDetalle("ID de transaccion", v.id_transaccion);
+  html += campoDetalle("Monto cobrado en efectivo", v.monto_efectivo != null ? "$" + Number(v.monto_efectivo).toFixed(2) : null);
+  html += campoDetalle("Recibido en oficina", v.recibido_ingresos ? ("Si, " + new Date(v.recibido_ingresos_en).toLocaleString("es-MX")) : null);
+
   html += campoDetalle("Comentarios", v.comentarios);
 
   html += campoDetalle("Ubicacion vs ruta", v.estado_ubicacion);
@@ -343,6 +352,22 @@ function mostrarDetalle(id) {
     btnIne2Reverso.onclick = () => verFotoPrivada("fotos-ine", v.foto_ine2_reverso_url);
   } else {
     btnIne2Reverso.style.display = "none";
+  }
+
+  const btnFotoFolio = $("#btn-ver-foto-folio");
+  if (v.foto_folio_remision_url) {
+    btnFotoFolio.style.display = "inline-block";
+    btnFotoFolio.onclick = () => verFotoPrivada("fotos-ingresos", v.foto_folio_remision_url);
+  } else {
+    btnFotoFolio.style.display = "none";
+  }
+
+  const btnFotoTransaccion = $("#btn-ver-foto-transaccion");
+  if (v.foto_id_transaccion_url) {
+    btnFotoTransaccion.style.display = "inline-block";
+    btnFotoTransaccion.onclick = () => verFotoPrivada("fotos-ingresos", v.foto_id_transaccion_url);
+  } else {
+    btnFotoTransaccion.style.display = "none";
   }
 
   $("#fondo-modal").style.display = "flex";
